@@ -13,3 +13,9 @@ data/
 /.claude/
 .vercel
 node_modules/
+
+# Vook
+vook/*.sqlite*
+vook/data/
+vook/__pycache__/
+vook/dist/

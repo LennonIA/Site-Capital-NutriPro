@@ -1,0 +1,357 @@
+# VOOK — ATUALIZAÇÃO PREMIUM DE DESIGN, EXPERIÊNCIA E INTELIGÊNCIA
+
+Atue como uma equipe sênior de desenvolvimento de software, UX/UI, design comportamental, engenharia de inteligência artificial e desenvolvimento de produtos digitais.
+
+Implemente as seguintes atualizações diretamente na aplicação Vook existente.
+
+Não reconstrua o aplicativo do zero. Preserve o código funcional, banco de dados, registros, funcionalidades, integrações e arquitetura existente.
+
+Preserve as modalidades Vook Empregos, Vook Freelance e Vook Serviços.
+
+## 1. IDENTIDADE VISUAL PREMIUM
+
+Transforme a Vook em um aplicativo moderno, sofisticado, envolvente e visualmente memorável.
+
+Utilize como referências de qualidade de experiência Uber, iFood, Airbnb, Nubank, LinkedIn e Spotify, sem copiar suas identidades visuais.
+
+Adote a seguinte paleta:
+
+- Azul-marinho principal: #10243A.
+- Verde fluorescente: #39FF88.
+- Verde institucional: #16A36D.
+- Fundo azul acinzentado: #EAF1F7.
+- Verde suave: #DDF5E9.
+- Branco: #FFFFFF.
+
+Preserve o logotipo oficial da Vook.
+
+Reduza o excesso de branco e elimine a aparência de sistema administrativo genérico.
+
+Utilize cartões modernos, bordas arredondadas, sombras discretas, gradientes sofisticados, ícones consistentes e excelente hierarquia visual.
+
+## 2. CONTRASTE E LEGIBILIDADE
+
+Estabeleça regras obrigatórias de contraste:
+
+- Sobre fundos azul-marinho, utilize textos brancos ou verde fluorescente.
+- Sobre fundos verdes fluorescentes, utilize textos azul-marinho.
+- Sobre fundos claros, utilize textos azul-marinho.
+- Não utilize textos pretos ou escuros sobre fundos escuros.
+- Não utilize verde fluorescente para textos pequenos sobre fundos brancos.
+- Não utilize branco sobre verde claro quando prejudicar a legibilidade.
+
+Valide os contrastes de acordo com os critérios WCAG 2.2 AA.
+
+Garanta legibilidade em botões, cartões, menus, notificações, formulários, gráficos e mensagens de confirmação.
+
+## 3. IDENTIDADE SONORA OFICIAL — VOOK ELEVATE
+
+O arquivo de áudio anexado, denominado vook-elevate.mp3, foi aprovado como assinatura sonora oficial da Vook.
+
+Características:
+
+- Duração aproximada de 2,6 segundos.
+- Sonoridade moderna e tecnológica.
+- Sintetizadores digitais.
+- Graves suaves.
+- Progressão melódica ascendente.
+- Sensação de conquista, evolução e satisfação.
+
+Não substitua esse arquivo por um som genérico, campainha, plim ou efeito sonoro convencional.
+
+Armazene o arquivo nos recursos estáticos da aplicação, seguindo a estrutura existente do projeto.
+
+Crie um serviço centralizado de reprodução sonora, reutilizável em todos os módulos.
+
+Implemente:
+
+- Pré-carregamento otimizado do áudio.
+- Controle de volume.
+- Ativação e desativação de efeitos sonoros.
+- Persistência das preferências do usuário.
+- Proteção contra reprodução simultânea e repetitiva.
+- Compatibilidade com dispositivos móveis e navegadores.
+- Respeito às restrições de reprodução automática dos navegadores.
+
+O som deverá ser reproduzido somente após ações legítimas concluídas com sucesso.
+
+Falhas na reprodução do áudio não deverão prejudicar o funcionamento do aplicativo.
+
+## 4. EXPERIÊNCIA DE SUCESSO
+
+Crie um componente global de confirmação denominado Vook Success.
+
+Quando uma operação importante for concluída, apresente:
+
+1. Animação suave de entrada.
+2. Ícone de confirmação.
+3. Círculo ou elemento luminoso verde.
+4. Palavra SUCESSO!
+5. Mensagem específica da ação realizada.
+6. Reprodução da assinatura sonora Vook Elevate, quando apropriado.
+7. Vibração discreta em dispositivos compatíveis, quando autorizada.
+8. Animação de saída automática.
+
+A confirmação deverá permanecer visível aproximadamente entre dois e três segundos, sem impedir a navegação desnecessariamente.
+
+Utilize o azul-marinho, branco e verde fluorescente para criar uma experiência visual premium.
+
+A confirmação deverá ocorrer somente após a operação ser concluída e persistida com sucesso.
+
+Não apresente recompensas falsas em operações que falharam.
+
+## 5. MOMENTOS DE RECOMPENSA
+
+Implemente o componente de sucesso nos seguintes eventos:
+
+- Cadastro concluído.
+- Candidatura enviada.
+- Vaga publicada.
+- Serviço oferecido.
+- Proposta aceita.
+- Entrevista agendada.
+- Freelancer contratado.
+- Contratação confirmada.
+- Experiência comprovada.
+- Referência confirmada.
+- Avaliação registrada.
+- Serviço concluído.
+- Selo conquistado.
+
+Crie diferentes níveis de celebração.
+
+**Nível 1 — Confirmação**
+
+Utilize feedback visual breve, com som discreto ou sem som, para ações administrativas e atualizações simples.
+
+**Nível 2 — Conquista**
+
+Utilize a assinatura sonora Vook Elevate acompanhada de animação de sucesso para candidaturas, publicações e agendamentos.
+
+**Nível 3 — Grande conquista**
+
+Utilize a assinatura sonora completa, animação especial e partículas luminosas discretas para contratações confirmadas, experiências comprovadas e conquistas relevantes.
+
+Evite excesso de animações e sons.
+
+## 6. MICROINTERAÇÕES E FLUIDEZ
+
+Implemente:
+
+- Animações de pressionamento dos botões.
+- Transições suaves entre páginas.
+- Animações de carregamento.
+- Indicadores de progresso.
+- Feedback visual de seleção.
+- Animações de abertura de cartões.
+- Feedback tátil opcional.
+- Animações de conquista de selos.
+- Estados de carregamento com skeleton screens.
+- Mensagens amigáveis de erro.
+- Estados vazios visualmente agradáveis.
+
+Respeite as preferências de redução de movimento e acessibilidade.
+
+## 7. REDESIGN DA ÁREA DO PROFISSIONAL
+
+Crie uma página inicial acolhedora e personalizada.
+
+Apresente:
+
+- Saudação.
+- Progresso do Vook ID.
+- Oportunidades compatíveis.
+- Vagas de emprego.
+- Oportunidades freelancers.
+- Demandas de prestação de serviços.
+- Convites recebidos.
+- Candidaturas em andamento.
+- Novos elogios.
+- Selos conquistados.
+- Histórico de conquistas.
+
+Crie cartões visualmente sofisticados para as oportunidades, apresentando informações relevantes como remuneração, localização, jornada, modalidade e reputação empresarial.
+
+Facilite a navegação e a candidatura.
+
+## 8. REDESIGN DA ÁREA EMPRESARIAL
+
+Desenvolva uma experiência visual moderna, objetiva e comercial.
+
+Apresente:
+
+- Vagas ativas.
+- Profissionais compatíveis.
+- Freelancers disponíveis.
+- Demandas de serviços.
+- Convites enviados.
+- Entrevistas agendadas.
+- Contratações realizadas.
+- Indicadores de recrutamento.
+- Reputação empresarial.
+- Selos conquistados.
+
+Destaque a funcionalidade de contratação urgente.
+
+Crie uma experiência de publicação de vagas e demandas simples, rápida e agradável.
+
+Recompense visual e sonoramente as ações concluídas.
+
+## 9. CATÁLOGO NACIONAL DE PROFISSÕES
+
+Amplie substancialmente o catálogo de profissões, utilizando a Classificação Brasileira de Ocupações como referência inicial.
+
+Inclua setores como:
+
+- Alimentação.
+- Saúde.
+- Construção civil.
+- Manutenção.
+- Comércio.
+- Tecnologia.
+- Administração.
+- Educação.
+- Logística.
+- Indústria.
+- Hotelaria.
+- Beleza.
+- Segurança.
+- Serviços gerais.
+- Engenharia.
+- Comunicação.
+- Eventos.
+- Agricultura.
+- Serviços especializados.
+
+Garanta a inclusão de nutricionistas, eletricistas, padeiros, confeiteiros, cozinheiros, engenheiros, mecânicos, professores, fotógrafos, pintores, vendedores e demais profissões relevantes.
+
+Não limite o catálogo a uma pequena lista fixa de cargos.
+
+Implemente busca por profissão, categoria, sinônimos, variações de escrita e nomenclaturas populares.
+
+Permita selecionar múltiplas áreas de atuação.
+
+## 10. CATÁLOGO INTELIGENTE E AUTOCRESCENTE
+
+Sempre que um currículo, carteira de trabalho, contrato de prestação de serviços, perfil profissional ou anúncio apresentar uma profissão ainda não cadastrada:
+
+1. Identifique a profissão.
+2. Consulte o catálogo existente.
+3. Analise sinônimos e possíveis duplicidades.
+4. Normalize a nomenclatura.
+5. Identifique a categoria profissional.
+6. Associe uma referência CBO quando aplicável.
+7. Valide a consistência da informação.
+8. Cadastre automaticamente funções reconhecidas com confiança suficiente.
+9. Encaminhe casos duvidosos para aprovação administrativa.
+
+As profissões aprovadas deverão permanecer no banco de dados centralizado e ficar disponíveis para todos os usuários.
+
+Não permita que textos aleatórios, erros de digitação ou conteúdos inadequados sejam publicados automaticamente como profissões.
+
+Permita sugestões manuais.
+
+Implemente mecanismos de prevenção de duplicidades e auditoria das alterações.
+
+Não exponha informações pessoais provenientes dos documentos utilizados na identificação das profissões.
+
+## 11. PAINEL ADMINISTRATIVO DE PROFISSÕES
+
+Permita que o administrador:
+
+- Cadastre profissões.
+- Edite nomenclaturas.
+- Organize categorias.
+- Aprove sugestões.
+- Rejeite registros inadequados.
+- Mescle profissões duplicadas.
+- Cadastre sinônimos.
+- Consulte o histórico de alterações.
+- Acompanhe profissões identificadas pela inteligência artificial.
+
+Essas ações deverão ser realizadas sem necessidade de alterações no código-fonte.
+
+## 12. EXPERIÊNCIA EMOCIONAL E RECONHECIMENTO
+
+Utilize design comportamental para transmitir confiança, satisfação, progresso, pertencimento e reconhecimento profissional.
+
+Implemente:
+
+- Mensagens de boas-vindas.
+- Celebração de conquistas reais.
+- Reconhecimento visual de elogios.
+- Progresso do Vook ID.
+- Histórico de conquistas profissionais.
+- Confirmações de interesse mútuo.
+- Animações de selos.
+- Reconhecimento de referências verificadas.
+
+Não utilize recompensas manipulativas, pressão psicológica, avaliações artificiais ou penalizações por recusa de propostas.
+
+## 13. EXPERIÊNCIA MOBILE E DESKTOP
+
+Garanta uma experiência mobile-first, sem negligenciar computadores e tablets.
+
+A aplicação deverá:
+
+- Aproveitar adequadamente a tela disponível.
+- Funcionar confortavelmente em tela cheia.
+- Possuir áreas de toque adequadas.
+- Evitar rolagens horizontais desnecessárias.
+- Apresentar menus responsivos.
+- Possuir carregamento rápido.
+- Manter consistência entre dispositivos.
+
+## 14. TESTES OBRIGATÓRIOS
+
+Antes de concluir, teste:
+
+- Reprodução do áudio Vook Elevate.
+- Desativação de sons.
+- Controle de volume.
+- Persistência das preferências.
+- Confirmação visual de sucesso.
+- Operações com falhas.
+- Contraste das cores.
+- Responsividade.
+- Acessibilidade.
+- Cadastro de profissões.
+- Busca por sinônimos.
+- Prevenção de duplicidades.
+- Persistência do catálogo.
+- Aprovação administrativa.
+- Fluxos de profissionais.
+- Fluxos de empresas.
+- Fluxos de freelancers.
+- Fluxos de prestadores de serviços.
+- Preservação das funcionalidades anteriores.
+
+## 15. ENTREGA
+
+Não entregue somente uma proposta de design ou um protótipo desconectado da aplicação.
+
+Implemente as alterações no projeto existente.
+
+Disponibilize:
+
+- Aplicativo atualizado e navegável em tela cheia.
+- Link atualizado para testes.
+- Código-fonte completo.
+- Arquivo ZIP com a nova versão.
+- Relatório das funcionalidades efetivamente implementadas.
+- Resultado dos testes.
+- Lista de pendências técnicas.
+
+Caso alguma funcionalidade dependa de integração externa, documente a dependência e não a apresente como operacional.
+
+Preserve os limites de escopo anteriormente definidos.
+
+A Vook precisa deixar de parecer um sistema de cadastro e transmitir a sensação de uma grande marca de tecnologia.
+
+Queremos que trabalhadores e empresários sintam prazer, confiança e satisfação ao utilizar o aplicativo.
+
+**VOOK — Sua história abre portas.**
+
+**Assinatura sonora oficial: Vook Elevate.**
+
+Inicie imediatamente a implementação.

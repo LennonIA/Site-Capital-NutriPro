@@ -1,0 +1,144 @@
+const modes = {employment:"Vook Empregos",freelance:"Vook Freelance",service:"Vook Serviços"};
+const when = seconds => new Date(seconds*1000).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+const dates = () => fields(input("starts","Início (data e hora local)","","datetime-local"),input("ends","Fim (data e hora local)","","datetime-local"));
+const checks = (...parts) => '<div class="line">'+parts.join("")+'</div>';
+function catalogMode() {
+  return '<div class="mode-picker" aria-label="Modalidades">'+Object.entries(modes).map(([key,label])=>
+    '<button data-mode="'+key+'" class="'+(mode===key?"current":"")+'" aria-pressed="'+(mode===key)+'">'+label+'</button>').join("")+'</div>';
+}
+function gigBoard() {
+  const business=model.user.role==="company", isFreelance=mode==="freelance";
+  const list=model.jobs.filter(job=>job.gig?.mode===mode && (business || job.gig.starts>Date.now()/1000) &&
+    jobSearch(job,query))
+    .sort((a,b)=>business?b.id-a.id:(b.match?.score??-1)-(a.match?.score??-1));
+  const businessForm=model.profile?detail("Publicar demanda",form("g_job",hidden("mode",mode)+fields(
+    catalogInput("title","Função",catalog("role")),input("city","Cidade",model.profile.city),input("region","Bairro ou região"),
+    input("salary","Valor oferecido em reais","","number"),select("price_unit","Unidade",Object.entries(model.units)),
+    select("contract","Modalidade declarada",model.kinds[mode]),input("skills","Competências","","text",false))+
+    dates()+area("description","Atividades")+area("conditions","Condições, local de encontro aproximado e acordos")+
+    '<p>Escolha o enquadramento conforme as condições reais da atividade. O trabalho temporário pela Lei nº 6.019 exige uma empresa de trabalho temporário.</p>'+
+    check("ack","Confirmo que a modalidade será avaliada antes da contratação"),"Publicar demanda")):
+    '<p>Complete o cadastro na aba Empresa para publicar.</p>';
+  return hero(modes[mode],business?(isFreelance?"Reforce sua equipe na data certa.":"Encontre quem pode executar seu serviço."):
+    (isFreelance?"Escolha trabalhos que cabem na sua agenda.":"Encontre serviços para o seu perfil."),
+    business?"Publique uma demanda, confira o Vook Match e combine os detalhes com o profissional.":
+    "Confira horários, valor e condições antes de manifestar interesse.")+
+    (business?card(businessForm):"")+
+    '<div class="stack">'+heading(business?"Demandas publicadas":"Demandas disponíveis")+search("Buscar por função, cidade, empresa ou região")+'</div>'+
+    grid(list.length?list.map(job=>{
+      const d=job.gig, existing=model.processes.some(item=>item.job_id===job.id);
+      return card(checks(mark(job.contract),d.starts<Date.now()/1000+86400&&job.open&&d.starts>Date.now()/1000?mark("Nas próximas 24 h","alert"):"",
+          !job.open?mark("Encerrada"):d.starts<=Date.now()/1000?mark("Prazo encerrado"):"")+
+        '<h3>'+esc(job.title)+'</h3><p>'+esc(job.company)+' · '+esc(job.city)+' · '+esc(d.region)+'</p>'+
+        '<div class="price">'+money.format(job.salary)+' <small>por '+esc(model.units[d.price_unit].toLowerCase())+'</small></div>'+
+        '<p>'+when(d.starts)+' → '+when(d.ends)+'</p><p>'+esc(job.description)+'</p>'+
+        detail("Condições da atividade",'<p>'+esc(d.conditions)+'</p>')+
+        (!business?checks(reputation(job.reputation),job.following?mark("Empresa acompanhada","good"):""):"")+score(job.match)+
+        (business?job.open?'<div>'+clicked("close_job",job.id,"Encerrar demanda")+'</div>':"":
+          existing?'<div>'+mark("Já está em Minhas seleções")+'</div>':job.eligible?'<div>'+clicked("apply",job.id,"Tenho interesse","primary")+'</div>':
+          '<p>Ative a modalidade e informe disponibilidade em Vook ID.</p>'));
+    }):[empty("Nenhuma demanda encontrada.")]);
+}
+function gigProfile() {
+  if(!model.profile) return "";
+  const g=model.gig_profile, e=model.evidence;
+  return card('<h3>Preferências de Freelance e Serviços</h3>'+
+      form("g_profile",checks(check("freelance","Participar do Vook Freelance",g.freelance),check("service","Participar do Vook Serviços",g.service),
+        check("immediate","Disponível nas próximas 24 h",g.immediate),check("radar","Receber alertas do Vook Radar",g.radar))+
+        fields(input("region","Região de atendimento",g.region,"text",false),input("distance","Distância máxima declarada (km)",g.distance??0,"number"),
+          input("hourly","Valor pretendido por hora",g.hourly??0,"number"),input("daily","Valor pretendido por diária",g.daily??0,"number"),
+          input("project","Valor pretendido por serviço",g.project??0,"number"),input("interests","Horários de interesse",g.interests,"text",false))+
+        area("portfolio","Portfólio declarado",g.portfolio,false)+area("references_note","Referências declaradas sem contatos de terceiros",g.references_note,false),
+        "Salvar preferências"))+
+    card('<h3>Calendário de disponibilidade</h3><p>Cadastre períodos completos em que você pode trabalhar.</p>'+
+      model.calendar.map(slot=>checks(mark(when(slot.starts)+" → "+when(slot.ends)),clicked("g_slot_remove",slot.id,"Remover horário"))).join("")+
+      form("g_slot",dates(),"Adicionar horário"))+
+    card('<h3>Vook Scan</h3><p>Envie evidências para revisão privada. Use material fictício nesta versão e oculte dados excedentes.</p>'+
+      form("g_scan",fields(select("category","Tipo de evidência",model.evidence_types),input("title","Nome da evidência"))+
+        '<label>Arquivo PDF, PNG ou JPG de até 1 MB<input name="upload" type="file" accept="application/pdf,image/png,image/jpeg" required></label>'+
+        check("ack","Confirmei que os dados excedentes estão ocultos"),"Enviar evidência")+
+      e.map(doc=>checks(mark(doc.category),'<a href="/api/evidence/'+doc.id+'">'+esc(doc.title)+'</a>',
+        mark(docStatus[doc.status]),doc.reason?mark(doc.reason):"",clicked("g_scan_remove",doc.id,"Excluir evidência"))).join(""))+
+    card('<h3>Reputação Freelance</h3><div>'+reputation(model.freelance_reputation)+'</div>'+
+      '<h3>Reputação em Serviços</h3><div>'+reputation(model.service_reputation)+'</div>'+
+      '<h3>Experiências concluídas por função</h3>'+(model.by_role.length?model.by_role.map(item=>'<p>'+esc(item.title)+' · '+item.total+'</p>').join(""):'<p>Seu histórico começa após a primeira experiência concluída.</p>')+
+      '<h3>Selos</h3><div class="line">'+(model.badges.length?model.badges.map(name=>mark(name,"good")).join(""):mark("Nenhum selo adquirido"))+'</div>');
+}
+const docStatus={pending:"Em análise",approved:"Aprovada",rejected:"Recusada"};
+function gigActions(item) {
+  const company=model.user.role==="company", g=item.gig;
+  const stages={invited:company?[]:[["interested","Manifestar interesse"]],
+    interested:company?[["conditions","Enviar condições publicadas"]]:[],
+    conditions:company?[]:[["scheduled","Aceitar condições e agendar"]],
+    scheduled:(company?g.company_done:g.worker_done)?[]:[["completed","Confirmar realização"]]};
+  const contextual = item.stage==="scheduled" && Date.now()/1000<g.ends ? [] : stages[item.stage]??[];
+  return checks(mark(modes[g.mode]),mark(when(g.starts)+" → "+when(g.ends)))+
+    detail("Condições da demanda",'<p>'+esc(g.contract)+' · '+money.format(g.salary)+' por '+esc(model.units[g.price_unit].toLowerCase())+
+      '</p><p>'+esc(g.description)+'</p><p>'+esc(g.conditions)+'</p>')+
+    contextual.map(([stage,label])=>form("g_transition",hidden("process",item.id)+hidden("stage",stage),label)).join("")+
+    (["invited","interested","conditions","scheduled"].includes(item.stage) && !(item.stage==="scheduled" && Date.now()/1000>=g.ends)
+      ?detail(item.stage==="invited"&&!company?"Recusar convite":"Cancelar processo",
+        form("g_transition",hidden("process",item.id)+hidden("stage","closed")+area("reason","Motivo"),"Confirmar encerramento")):"")+
+    (g.cancellation?'<p>Encerramento · '+esc(g.cancellation)+'</p>':"")+
+    (item.stage==="scheduled" ? '<p>Confirmação da realização · empresa '+(g.company_done?"confirmou":"pendente")+' · profissional '+(g.worker_done?"confirmou":"pendente")+'</p>':"")+
+    (item.stage==="completed"&&company?detail("Recontratar com novas datas",form("g_rehire",hidden("process",item.id)+dates(),"Criar demanda e convidar")):"")+
+    (item.stage==="completed"&&!company?'<div>'+clicked("g_follow",item.company_id,item.following?"Deixar de acompanhar empresa":"Acompanhar empresa")+'</div>':"")+
+    detail("Registrar ocorrência, denúncia ou contestação",form("g_incident",hidden("process",item.id)+
+      select("category","Tipo",["Ocorrência","Denúncia","Contestação"])+area("body","Descrição para moderação"),"Enviar registro"))+
+    (item.incident??[]).map(x=>'<p>'+esc(x.category)+' · '+(x.status==="resolved"?"Respondida":"Em análise")+
+      (x.response?' · '+esc(x.response):"")+'</p>').join("");
+}
+function radar() {
+  return heading("Vook Radar")+'<div class="stack">'+
+    (model.alerts.some(item=>!item.seen)?'<div>'+clicked("g_read",0,"Marcar alertas como lidos")+'</div>':"")+
+    (model.alerts.length?model.alerts.map(item=>card(checks(mark(item.seen?"Lido":"Novo",item.seen?"":"good"),mark(when(item.created)))+
+      '<p>'+esc(item.text)+'</p>')).join(""):empty("Sem alertas por enquanto."))+'</div>';
+}
+function dashboard() {
+  return heading("Indicadores de demandas")+
+    grid(Object.entries(model.dashboard).map(([label,value])=>card('<div class="metric"><strong>'+esc(value)+'</strong><p>'+esc(label)+'</p></div>')));
+}
+function adminGigs() {
+  if(page==="scan") return heading("Revisão do Vook Scan")+grid(model.evidence.length?model.evidence.map(doc=>card(
+    '<h3>'+esc(doc.title)+'</h3><p>'+esc(doc.name)+' · '+esc(doc.category)+'</p>'+
+    checks(mark(docStatus[doc.status]),'<a href="/api/evidence/'+doc.id+'">Baixar evidência</a>')+
+    (doc.status==="pending"?form("g_scan_review",hidden("id",doc.id)+select("decision","Decisão",[["approved","Aprovar"],["rejected","Recusar"]])+
+      area("reason","Motivo da decisão"),"Salvar revisão"):'<p>'+esc(doc.reason)+'</p>'))):[empty("Nenhuma evidência recebida.")]);
+  if(page==="incidents") return heading("Registros de atendimento")+grid(model.incidents.length?model.incidents.map(item=>card(
+    '<h3>'+esc(item.category)+'</h3><p>Processo '+item.process_id+'</p><p>'+esc(item.body)+'</p>'+
+    (item.status==="pending"?form("g_case",hidden("id",item.id)+area("response","Resposta para quem abriu o registro"),"Resolver registro"):
+      '<p>'+esc(item.response)+'</p>'))):[empty("Nenhum registro recebido.")]);
+  return heading("Regras dos selos")+grid(model.badge_rules.map(rule=>card('<h3>'+esc(rule.label)+'</h3>'+
+    form("g_badge",hidden("key",rule.key)+input("minimum","Amostra mínima",rule.minimum,"number")+
+      input("days","Janela de recência em dias",rule.days,"number")+check("enabled","Selo ativo",rule.enabled),"Salvar regra"))));
+}
+function teamBox() {
+  return card(detail("Organizar equipes de freelancers",form("g_team",input("name","Nome da equipe"),"Criar equipe")+
+    model.teams.map(team=>'<p><strong>'+esc(team.name)+'</strong> · '+team.members.length+' integrante(s)</p>').join("")));
+}
+function teamOptions(worker) {
+  return worker.worked&&model.teams.length?detail("Equipes",model.teams.map(team=>
+    clicked("g_member",team.id+":"+worker.user_id,(team.members.includes(worker.user_id)?"Remover de ":"Adicionar a ")+esc(team.name))).join("")):"";
+}
+async function gigPayload(action, data, payload) {
+  if(["g_job","g_slot","g_rehire"].includes(action)){
+    payload.starts=Math.floor(new Date(data.get("starts")).getTime()/1000);
+    payload.ends=Math.floor(new Date(data.get("ends")).getTime()/1000);
+  }
+  if(action==="g_job") payload.ack=data.has("ack");
+  if(action==="g_profile") for(const key of ["freelance","service","immediate","radar"]) payload[key]=data.has(key);
+  if(action==="g_badge") payload.enabled=data.has("enabled");
+  if(action==="g_scan"){
+    const file=data.get("upload");
+    if(!file || file.size>1024*1024) throw new Error("Use um PDF, PNG ou JPG de até 1 MB.");
+    payload.file=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+      reader.onerror=()=>reject(new Error("Não foi possível ler o arquivo."));
+      reader.readAsDataURL(file);
+    });
+    payload.mime=file.type;
+    payload.ack=data.has("ack");
+    delete payload.upload;
+  }
+}
