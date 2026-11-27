@@ -4,8 +4,8 @@ const money = new Intl.NumberFormat("pt-BR", {style:"currency",currency:"BRL",ma
 const roles = {worker:"Profissional",company:"Empresa",admin:"Administração"};
 const nav = {
   worker: {home:"Encontrar vagas",processes:"Minhas seleções",profile:"Vook ID",radar:"Vook Radar"},
-  company: {home:"Minhas vagas",talent:"Banco de talentos",processes:"Seleções",profile:"Empresa",radar:"Vook Radar",dashboard:"Indicadores",plans:"Planos"},
-  admin: {home:"Visão geral",companies:"Empresas",disputes:"Contestações",catalog:"Catálogo",plans:"Planos",scan:"Vook Scan",incidents:"Atendimento",badges:"Selos"}
+  company: {home:"Minhas vagas",talent:"Banco de talentos",processes:"Seleções",profile:"Empresa",radar:"Vook Radar",dashboard:"Indicadores",finance:"Financeiro"},
+  admin: {home:"Visão geral",founder:"Painel do fundador",finance:"Financeiro",pricing:"Preços e regras",guarantees:"Garantias",leads:"Fundadoras",companies:"Empresas",accounts:"Contas",disputes:"Contestações",catalog:"Catálogo",scan:"Vook Scan",incidents:"Atendimento",badges:"Selos"}
 };
 let model = {}, page = "home", query = "", selectedJob = "", mode="employment", timer;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
@@ -40,12 +40,12 @@ async function api(url, data) {
     method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)
   });
   const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "Não foi possível concluir.");
+  if (!response.ok) { const error = new Error(result.error || "Não foi possível concluir."); error.data = result; throw error; }
   return result;
 }
-function flash(message) {
+function flash(message, ok=false) {
   notice.textContent=message;
-  notice.classList.toggle("error", message!=="Alteração registrada." && message!=="Pronto.");
+  notice.classList.toggle("error", !ok && message!=="Alteração registrada." && message!=="Pronto.");
   notice.hidden=false;
   clearTimeout(timer);
   timer=setTimeout(()=>notice.hidden=true,4500);
@@ -54,13 +54,23 @@ async function refresh() {
   model=await api("state");
   render();
 }
+const params=new URLSearchParams(location.search);
+let mfaStep=false, loginEmail="", resetToken=params.get("redefinir");
 function login() {
+  if(resetToken) return hero("Vook","Crie uma nova senha.","Use pelo menos 12 caracteres. Uma frase com palavras e números é uma boa ideia.")+
+    grid([card(heading("Nova senha")+form("reset",hidden("token",resetToken)+input("password","Nova senha","","password"),"Salvar nova senha"))]);
+  const preset=params.get("cadastro")==="company"?"company":"worker";
   return hero("Empregos · Freelance · Serviços","Sua história abre portas.","Encontre empregos, trabalhe por demanda ou ofereça seus serviços com o mesmo Vook ID.")+
   grid([
-    card(heading("Entrar")+form("login",input("email","E-mail","","email")+input("password","Senha","","password"),"Entrar")+
+    card(heading("Entrar")+form("login",input("email","E-mail",loginEmail,"email")+input("password","Senha","","password")+
+      (mfaStep?input("code","Código do aplicativo autenticador","","text"):""),"Entrar")+
+      detail("Esqueci minha senha",form("forgot",input("email","E-mail da conta","","email"),"Enviar link de redefinição"))+
       (model.demo?'<div class="line">'+Object.entries(roles).map(([key,label])=>clicked("demo",key,label)).join("")+'</div>':"")),
-    card(heading("Criar conta")+form("register",input("name","Nome ou nome da empresa")+input("email","E-mail","","email")+input("password","Senha com pelo menos 12 caracteres","","password")+select("role","Tipo de conta",[["worker","Profissional"],["company","Empresa"]]),"Criar conta"))
-  ]);
+    card(heading("Criar conta")+form("register",select("role","Tipo de conta",preset==="company"?[["company","Empresa"],["worker","Profissional"]]:[["worker","Profissional"],["company","Empresa"]])+
+      input("name","Nome ou nome da empresa")+input("email","E-mail","","email")+input("password","Senha com pelo menos 12 caracteres","","password")+
+      '<label class="check"><input type="checkbox" name="accept" required> <span>Li e aceito os <a href="/legal/termos-profissionais" target="_blank" rel="noopener">Termos (profissionais)</a> ou <a href="/legal/termos-empresas" target="_blank" rel="noopener">Termos (empresas)</a> e a <a href="/legal/politica-de-privacidade" target="_blank" rel="noopener">Política de Privacidade</a></span></label>',"Criar conta")+
+      '<p class="muted">Profissionais usam a Vook gratuitamente.</p>')
+  ])+'<p class="center"><a href="/">Conheça a Vook</a></p>';
 }
 function reputation(data) {
   if (!data.count) return mark("Ainda sem avaliações");
@@ -132,7 +142,7 @@ function processActions(item) {
     agreed:company?[["hired","Confirmar contratação"]]:[],
     hired:company?[["completed","Registrar experiência concluída"]]:[]
   };
-  let actions=item.gig?gigActions(item):(set[item.stage]??[]).map(([stage,label])=>transition(item,stage,label)).join("");
+  let actions=item.gig?gigActions(item):(set[item.stage]??[]).map(([stage,label])=>stage==="hired"?hireForm(item):transition(item,stage,label)).join("")+employmentExtras(item);
   if(item.stage==="completed"&&!item.reviewed&&item.review_deadline>Date.now()/1000)
     actions+=detail("Avaliar experiência",form("review",hidden("process",item.id)+
       select("stars","Sua avaliação",[5,4,3,2,1].map(n=>[n,"★".repeat(n)+" ("+n+")"]))+
@@ -147,17 +157,18 @@ function processes() {
     processActions(item)+(item.stage!=="closed"?detail("Conversa",item.messages.map(message=>'<p><strong>'+
       (message.author===model.user.id?"Você":esc(model.user.role==="company"?item.worker:item.company))+
       '</strong> · '+esc(message.body)+'</p>').join("")+
-      form("message",hidden("process",item.id)+input("body","Mensagem"),"Enviar mensagem")):"")
+      form("message",hidden("process",item.id)+input("body","Mensagem"),"Enviar mensagem")):"")+safety(item)
   )):[empty("Você ainda não tem processos seletivos.")]);
 }
 function profileProgress(p){const percent=Math.round([p.city,p.roles,p.skills,p.experience,p.salary,p.contract,p.availability].filter(Boolean).length/7*100);return `<p>Seu perfil · ${percent}% preenchido</p><div class="progress" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100"><progress value="${percent}" max="100"></progress></div>`;}
 function profile() {
   const company=model.user.role==="company", p=model.profile??{};
-  const profileFields=company?fields(input("name","Nome fantasia",model.user.name),input("city","Cidade",p.city),
+  const phone=input("phone","WhatsApp com DDD (opcional)",model.user.phone||"","tel",false);
+  const profileFields=company?fields(input("name","Nome fantasia",model.user.name),input("city","Cidade",p.city),phone,
     select("segment","Segmento",catalog("segment"),p.segment),input("cnpj","CNPJ",p.cnpj,"text",false))+
     area("description","Sobre a empresa",p.description,false)
     :fields(input("name","Nome",model.user.name),input("city","Cidade",p.city),
-      catalogInput("roles","Funções separadas por vírgula",catalog("role"),p.roles,true,true), input("skills","Competências separadas por vírgula",p.skills,"text",false),
+      rolePicker(p.roles), input("skills","Competências separadas por vírgula",p.skills,"text",false),phone,
       input("salary","Pretensão salarial em reais",p.salary??0,"number"),select("contract","Tipo de contratação",model.contracts,p.contract),
       select("availability","Disponibilidade",model.availability,p.availability))+
       area("experience","Experiência",p.experience,false)+check("visible","Mostrar meu perfil na busca das empresas",p.visible)+
@@ -172,7 +183,7 @@ function profile() {
     card('<h3>Histórico de contratações</h3>'+(history.length?history.map(item=>'<p>'+esc(item.title)+' · '+esc(company?item.worker:item.company)+(item.gig?' · '+esc(modes[item.gig.mode]):'')+'</p>').join(""):'<p>Nenhuma contratação registrada.</p>'))+
     card('<h3>Reputação</h3><div>'+reputation(model.reputation)+'</div><p>A média aparece a partir de três avaliadores diferentes.</p>'+
       model.reputation.received.map(review=>'<p><strong class="stars">'+("★".repeat(review.stars))+'</strong> '+esc(review.praise.split(",").join(" · "))+'</p>'+
-        detail("Contestar avaliação",form("dispute",hidden("review",review.id)+area("reason","Motivo"),"Enviar contestação"))).join(""))+card(detail("Sugerir profissão",form("profession_suggest",input("label","Nova profissão"),"Enviar sugestão")))+(company?"":gigProfile())+'</div>';
+        detail("Contestar avaliação",form("dispute",hidden("review",review.id)+area("reason","Motivo"),"Enviar contestação"))).join(""))+card(detail("Sugerir profissão",form("profession_suggest",input("label","Nova profissão"),"Enviar sugestão")))+(company?"":gigProfile())+card(detail("Conta e segurança",passwordForm()+'<p class="muted">Para exportar ou excluir seus dados, escreva para a equipe Vook (LGPD, art. 18).</p>'))+'</div>';
 }
 function plans(admin=false) {
   return heading("Planos empresariais")+grid(model.plans.map(plan=>card('<h3>'+esc(plan.name)+'</h3><div class="price">'+money.format(plan.price)+'</div><p>'+esc(plan.terms)+'</p>'+
@@ -184,9 +195,15 @@ function admin() {
   switch(page) {
     case "scan":case "incidents":case "badges":return adminGigs();
     case "plans":return plans(true);
+    case "finance":return adminFinance();
+    case "pricing":return adminPricing();
+    case "guarantees":return adminGuarantees();
+    case "leads":return adminLeads();
+    case "founder":return founderPanel();
+    case "accounts":return adminAccounts();
     case "catalog":return heading("Catálogo")+'<div class="stack">'+card(form("catalog",fields(select("kind","Tipo",[["segment","Segmento"],["role","Função"],["skill","Competência"]]),input("label","Nome")),"Adicionar"))+
-      professionAdmin()+'</div>';
-    case "companies":return heading("Empresas")+grid(model.companies.map(company=>card('<h3>'+esc(company.name)+'</h3><p>'+esc(company.segment)+' · '+esc(company.city)+'</p><p>CNPJ · '+esc(company.cnpj||"Não informado")+'</p>'+
+      professionAdmin()+cboImport()+'</div>';
+    case "companies":return heading("Empresas")+grid(model.companies.map(company=>card('<h3>'+esc(company.name)+'</h3><p>'+esc(company.segment)+' · '+esc(company.city)+'</p><p>CNPJ · '+esc(company.cnpj||"Não informado")+' · '+company.jobs+' vaga(s) · '+(company.commercial_version?'condições aceitas':'condições não aceitas')+'</p>'+
       '<div>'+clicked("verify",company.user_id,company.verified?"Revogar verificação":"Marcar como verificada")+'</div>')));
     case "disputes":return heading("Contestações")+grid(model.disputes.length?model.disputes.map(item=>card(
       '<h3>Avaliação '+item.review_id+'</h3><p>'+esc(item.reason)+'</p><p>'+item.stars+' de 5 · '+esc(item.praise)+'</p>'+
@@ -198,43 +215,58 @@ function admin() {
 function render() {
   const user=model.user;
   const tabs=user? nav[user.role]:null;
-  const pages={home:jobs,talent,processes,profile,plans,radar,dashboard};
-  app.innerHTML='<header><div class="top">'+brand+(user?'<div class="account"><span>'+esc(user.name)+' · '+roles[user.role]+'</span>'+clicked("logout",0,"Sair")+'</div>':"")+'</div></header>'+VookExperience.settings()+
-    (model.demo?'<div class="demo">Demonstração com dados fictícios. Use informações de teste.</div>':"")+
-    (tabs?'<nav aria-label="Navegação principal"><div class="tabs">'+Object.entries(tabs).map(([key,label])=>
+  const pages={home:jobs,talent,processes,profile,plans,radar,dashboard,finance:companyFinance};
+  const pilot=model.pilot?'<span class="pilot-badge">Fase piloto</span>':"";
+  const verify=user&&!user.email_verified&&user.role!=="admin"?'<div class="verify-banner"><span>Confirme seu e-mail para proteger sua conta'+(model.require_verified?' e liberar publicações e candidaturas':'')+'.</span>'+clicked("verify_resend",0,"Reenviar link")+'</div>':"";
+  app.innerHTML='<header><div class="top">'+brand+pilot+(user?'<div class="account"><span>'+esc(user.name)+' · '+roles[user.role]+'</span>'+clicked("logout",0,"Sair")+'</div>':"")+'</div></header>'+VookExperience.settings()+
+    (model.demo?'<div class="demo">Demonstração com dados fictícios. Use informações de teste.</div>':"")+verify+
+    (tabs&&!model.mfa_pending?'<nav aria-label="Navegação principal"><div class="tabs">'+Object.entries(tabs).map(([key,label])=>
       '<button data-page="'+key+'" class="'+(key===page?"active":"")+'" '+(key===page?'aria-current="page"':"")+'>'+label+'</button>').join("")+'</div></nav>':"")+
-    '<main>'+(user&&user.role!=="admin"&&["home","talent"].includes(page)?catalogMode():"")+(user?(user.role==="admin"?admin():pages[page]()):login())+'</main>';
+    '<main>'+(user&&user.role!=="admin"&&["home","talent"].includes(page)?catalogMode():"")+(user?(model.mfa_pending?mfaGate():user.role==="admin"?admin():(pages[page]||jobs)()):login())+'</main>';
 }
 async function act(action,data) {
-  await api(action,data);
-  if(["login","register","logout"].includes(action)) { page="home";query="";selectedJob="";mode="employment"; }
+  let result;
+  try { result=await api(action,data); }
+  catch(error) {
+    if(action==="login"&&error.data?.mfa){mfaStep=true;loginEmail=data.email;render();}
+    throw error;
+  }
+  lastResult=result;
+  if(["login","register","logout"].includes(action)) { page="home";query="";selectedJob="";mode="employment";mfaStep=false;founderData=null; }
   if(action==="register") page="profile";
+  if(action==="reset"){resetToken=null;history.replaceState(null,"","/app");}
+  if(action==="password"){page="home";}
+  if(action.startsWith("c_")||action.startsWith("l_")) founderData=null;
   await refresh();
-  flash(["login","logout"].includes(action)?"Pronto.":"Alteração registrada.");
+  flash(result.message||(["login","logout"].includes(action)?"Pronto.":"Alteração registrada."),true);
   VookExperience.success(action,data,model);
 }
 app.addEventListener("click",async event=>{
   const target=event.target.closest("button");
   if(!target) return;
-  if(target.dataset.page){ page=target.dataset.page;query="";render();return; }
+  if(target.dataset.page){ page=target.dataset.page;query="";lastResult=null;if(page==="founder")founderData=null;render();window.scrollTo(0,0);return; }
   if(target.dataset.mode){ mode=target.dataset.mode;query="";selectedJob="";render();return; }
   const action=target.dataset.action;
   if(!action) return;
   const [id,extra]=target.dataset.id.split(":");
   const payloads={g_follow:{id},g_scan_remove:{id},g_slot_remove:{id},g_member:{team:id,worker:extra},demo:{email:id+"@vook.test",password:"Vook-demo-2026"},apply:{job:id},
-    invite:{job:id,worker:extra},close_job:{job:id},favorite:{worker:id},verify:{company:id},resolve:{review:id,decision:extra}};
+    invite:{job:id,worker:extra},close_job:{job:id},favorite:{worker:id},verify:{company:id},resolve:{review:id,decision:extra},
+    start:{process:id},block:{process:id},c_renew:{id},c_agreement_cancel:{id},c_coupon_toggle:{code:id},admin_user:{user:id,op:extra},
+    c_invoice:{},mfa_setup:{},verify_resend:{},g_read:{}};
   target.disabled=true;
   try{await act(action==="demo"?"login":action,payloads[action]??{});}
   catch(error){flash(error.message);target.disabled=false;}
 });
 app.addEventListener("change",event=>{
   if(event.target.name==="job_filter"){selectedJob=event.target.value;render();}
+  if(event.target.name==="lead_filter"){leadFilter=event.target.value;render();}
 });
 app.addEventListener("submit",async event=>{
   const form=event.target;
   event.preventDefault();
   const data=new FormData(form);
   if(form.id==="search"){query=data.get("query");render();return;}
+  if(form.id==="founder-filters"){founderQuery=new URLSearchParams([...data].filter(([,v])=>v)).toString();founderData=null;render();return;}
   const target=event.submitter;
   if(target) target.disabled=true;
   const action=form.dataset.submit;
@@ -242,10 +274,12 @@ app.addEventListener("submit",async event=>{
   if(action==="review") payload.praise=data.getAll("praise");
   if(action==="profile") payload.visible=data.has("visible");
   if(action==="job") payload.urgent=data.has("urgent");
-  try{await gigPayload(action,data,payload);await act(action,payload);}
+  if(action==="register") payload.accept=data.has("accept");
+  try{await gigPayload(action,data,payload);commercePayload(action,data,payload);await act(action,payload);}
   catch(error){flash(error.message);if(target) target.disabled=false;}
 });
-const passport=new URLSearchParams(location.search).get("passaporte");
+const passport=params.get("passaporte");
+if(params.get("verificado")){setTimeout(()=>flash(params.get("verificado")==="1"?"E-mail confirmado. Obrigado!":"Link de confirmação inválido ou expirado.",params.get("verificado")==="1"),400);history.replaceState(null,"","/app");}
 if(passport){
   api("passport/"+encodeURIComponent(passport)).then(p=>{
     app.innerHTML='<header><div class="top">'+brand+'</div></header><main>'+
@@ -254,6 +288,54 @@ if(passport){
       [...p.badges,...p.reputation.praise].map(tag=>mark(tag,"good")).join("")+'</div>')+'</main>';
   }).catch(error=>app.textContent=error.message);
 }else{
-  refresh().catch(()=>app.textContent="Conecte-se ao servidor do Vook para continuar.");
+  refresh().then(()=>{if(params.get("cadastro")&&!model.user)document.querySelector('[data-submit="register"] input[name="name"]')?.focus();})
+    .catch(()=>app.textContent="Conecte-se ao servidor do Vook para continuar.");
 }
 if("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+function rolePicker(value){
+  const chosen=String(value||"").split(",").map(x=>x.trim()).filter(Boolean);
+  return '<div class="role-picker"><label>Funções (escolha uma ou mais)<input name="role_search" type="search" autocomplete="off" placeholder="Digite: padeiro, garçom, eletricista..." aria-describedby="role-hint"></label>'+
+    '<div class="role-suggest" role="listbox" aria-label="Sugestões de profissões"></div>'+
+    '<div class="line role-chips" aria-live="polite">'+chosen.map(r=>'<button type="button" class="chip-btn" data-remove-role="'+esc(r)+'" aria-label="Remover '+esc(r)+'">'+esc(r)+' ✕</button>').join("")+'</div>'+
+    '<input type="hidden" name="roles" value="'+esc(chosen.join(", "))+'"><p id="role-hint" class="muted">Busca sem acentos e por sinônimos. Não achou? Digite e tecle Enter para sugerir.</p></div>';
+}
+function roleMatches(q){
+  const f=fold(q).trim(); if(f.length<2) return [];
+  const labels=model.catalog.filter(i=>i.kind==="role").map(i=>i.label);
+  const direct=labels.filter(l=>fold(l).includes(f));
+  const alias=(model.profession_aliases||[]).filter(a=>a.alias.includes(f)).map(a=>a.label);
+  const cat=(model.profession_meta||[]).filter(m=>fold(m.category).includes(f)).map(m=>m.label);
+  return [...new Set([...direct.sort((a,b)=>fold(a).indexOf(f)-fold(b).indexOf(f)),...alias,...cat])].slice(0,8);
+}
+function setRoles(box,list){
+  box.querySelector('[name="roles"]').value=[...new Set(list)].join(", ");
+  box.querySelector(".role-chips").innerHTML=[...new Set(list)].map(r=>'<button type="button" class="chip-btn" data-remove-role="'+esc(r)+'" aria-label="Remover '+esc(r)+'">'+esc(r)+' ✕</button>').join("");
+}
+function currentRoles(box){return box.querySelector('[name="roles"]').value.split(",").map(x=>x.trim()).filter(Boolean);}
+app.addEventListener("input",event=>{
+  if(event.target.name!=="role_search") return;
+  const box=event.target.closest(".role-picker");
+  box.querySelector(".role-suggest").innerHTML=roleMatches(event.target.value).map(r=>'<button type="button" class="suggest" data-add-role="'+esc(r)+'">'+esc(r)+'</button>').join("");
+});
+app.addEventListener("keydown",event=>{
+  if(event.target.name!=="role_search"||event.key!=="Enter") return;
+  event.preventDefault();
+  const box=event.target.closest(".role-picker"), value=event.target.value.trim();
+  if(!value) return;
+  const exact=roleMatches(value).find(r=>fold(r)===fold(value));
+  setRoles(box,[...currentRoles(box),exact||value]);
+  event.target.value="";box.querySelector(".role-suggest").innerHTML="";
+});
+app.addEventListener("click",event=>{
+  const add=event.target.closest("[data-add-role]"), remove=event.target.closest("[data-remove-role]");
+  if(!add&&!remove) return;
+  const box=event.target.closest(".role-picker");
+  if(add){setRoles(box,[...currentRoles(box),add.dataset.addRole]);box.querySelector('[name="role_search"]').value="";box.querySelector(".role-suggest").innerHTML="";box.querySelector('[name="role_search"]').focus();}
+  else setRoles(box,currentRoles(box).filter(r=>r!==remove.dataset.removeRole));
+},true);
+function cboImport(){
+  return card(heading("Importar tabela oficial CBO")+'<p>Baixe o arquivo <strong>CBO2002 - Ocupacao.csv</strong> no portal do Ministério do Trabalho e Emprego e envie aqui. Códigos são associados às profissões com nome idêntico; novas sugestões com correspondência exata passam a ser incluídas automaticamente. Referência atual: '+(model.cbo_count||0)+' ocupações.</p>'+
+    '<form data-submit="cbo_import"><label>Arquivo CSV (separado por ponto e vírgula)<input name="upload" type="file" accept=".csv,text/csv" required></label><div>'+button("Importar")+'</div></form>'+
+    detail("Histórico do catálogo",(model.profession_history||[]).map(h=>'<p>'+new Date(h.created*1000).toLocaleDateString("pt-BR")+' · '+esc(h.label)+' · '+esc(h.operation)+' · '+esc(h.detail)+'</p>').join("")||'<p>Sem alterações.</p>'));
+}

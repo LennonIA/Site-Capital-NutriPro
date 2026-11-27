@@ -57,8 +57,10 @@ function gigProfile() {
       form("g_scan",fields(select("category","Tipo de evidência",model.evidence_types),input("title","Nome da evidência"))+
         '<label>Arquivo PDF, PNG ou JPG de até 1 MB<input name="upload" type="file" accept="application/pdf,image/png,image/jpeg" required></label>'+
         check("ack","Confirmei que os dados excedentes estão ocultos"),"Enviar evidência")+
-      e.map(doc=>checks(mark(doc.category),'<a href="/api/evidence/'+doc.id+'">'+esc(doc.title)+'</a>',
-        mark(docStatus[doc.status]),doc.reason?mark(doc.reason):"",clicked("g_scan_remove",doc.id,"Excluir evidência"))).join(""))+
+      '<p class="muted">Níveis: autodeclarada (o que você escreve no perfil) → documento apresentado → documento analisado → experiência confirmada → autenticidade verificada na fonte. Ler um documento não é o mesmo que verificar sua autenticidade. A análise atual é manual, feita pela equipe Vook.</p>'+
+      e.map(doc=>'<div class="evidence">'+checks(mark(doc.category),'<a href="/api/evidence/'+doc.id+'">'+esc(doc.title)+'</a>',
+        mark(docStatus[doc.status],doc.status==="approved"?"good":""),doc.status==="approved"?mark(model.evidence_levels[doc.level]||doc.level,"good"):"",doc.reason?mark(doc.reason):"",clicked("g_scan_remove",doc.id,"Excluir evidência"))+
+        extractedBlock(doc)+'</div>').join(""))+
     card('<h3>Reputação Freelance</h3><div>'+reputation(model.freelance_reputation)+'</div>'+
       '<h3>Reputação em Serviços</h3><div>'+reputation(model.service_reputation)+'</div>'+
       '<h3>Experiências concluídas por função</h3>'+(model.by_role.length?model.by_role.map(item=>'<p>'+esc(item.title)+' · '+item.total+'</p>').join(""):'<p>Seu histórico começa após a primeira experiência concluída.</p>')+
@@ -84,12 +86,14 @@ function gigActions(item) {
     (item.stage==="completed"&&company?detail("Recontratar com novas datas",form("g_rehire",hidden("process",item.id)+dates(),"Criar demanda e convidar")):"")+
     (item.stage==="completed"&&!company?'<div>'+clicked("g_follow",item.company_id,item.following?"Deixar de acompanhar empresa":"Acompanhar empresa")+'</div>':"")+
     detail("Registrar ocorrência, denúncia ou contestação",form("g_incident",hidden("process",item.id)+
-      select("category","Tipo",["Ocorrência","Denúncia","Contestação"])+area("body","Descrição para moderação"),"Enviar registro"))+
+      select("category","Tipo",(model.incident_types||["Ocorrência","Denúncia","Contestação"]).filter(t=>company||!["Não comparecimento","Contestação de cobrança"].includes(t)))+area("body","Descrição para moderação"),"Enviar registro"))+
+    (company&&item.billing?'<div class="line">'+statusChip(item.billing.status)+mark(brl(item.billing.unit_cents*item.billing.quantity))+(item.billing.reason?mark(item.billing.reason):"")+'</div>':"")+
+    (company&&item.stage==="conditions"?'<p class="muted">Ao confirmar, cobramos '+(g.mode==="freelance"?"a diária":"a conexão")+' conforme sua tabela vigente. Cancelamento pela empresa com menos de '+esc(model.commerce?.settings.gig_free_cancel_hours)+' h do início mantém a cobrança.</p>':"")+
     (item.incident??[]).map(x=>'<p>'+esc(x.category)+' · '+(x.status==="resolved"?"Respondida":"Em análise")+
       (x.response?' · '+esc(x.response):"")+'</p>').join("");
 }
 function radar() {
-  return heading("Vook Radar")+'<div class="stack">'+
+  return heading("Vook Radar")+'<div class="stack">'+notifyPrefs()+
     (model.alerts.some(item=>!item.seen)?'<div>'+clicked("g_read",0,"Marcar alertas como lidos")+'</div>':"")+
     (model.alerts.length?model.alerts.map(item=>card(checks(mark(item.seen?"Lido":"Novo",item.seen?"":"good"),mark(when(item.created)))+
       '<p>'+esc(item.text)+'</p>')).join(""):empty("Sem alertas por enquanto."))+'</div>';
@@ -102,8 +106,13 @@ function adminGigs() {
   if(page==="scan") return heading("Revisão do Vook Scan")+grid(model.evidence.length?model.evidence.map(doc=>card(
     '<h3>'+esc(doc.title)+'</h3><p>'+esc(doc.name)+' · '+esc(doc.category)+'</p>'+
     checks(mark(docStatus[doc.status]),'<a href="/api/evidence/'+doc.id+'">Baixar evidência</a>')+
-    (doc.status==="pending"?form("g_scan_review",hidden("id",doc.id)+select("decision","Decisão",[["approved","Aprovar"],["rejected","Recusar"]])+
-      area("reason","Motivo da decisão"),"Salvar revisão"):'<p>'+esc(doc.reason)+'</p>'))):[empty("Nenhuma evidência recebida.")]);
+    (doc.status==="pending"?form("g_scan_review",hidden("id",doc.id)+fields(select("decision","Decisão",[["approved","Aprovar"],["rejected","Recusar"]]),
+      select("level","Nível de comprovação",Object.entries(model.evidence_levels).filter(([k])=>k!=="apresentado")),
+      ...(()=>{const x=doc.extracted?JSON.parse(doc.extracted):{};return [input("funcao","Função extraída",x.funcao||"","text",false),input("empresa","Empresa extraída",x.empresa||"","text",false),input("periodo","Período extraído",x.periodo||"","text",false)]})())+
+      (doc.extracted_by?'<p class="good-note">'+esc(doc.extracted_by)+'. Confira com o documento antes de salvar.</p>':'')+
+      check("source_checked","Conferi a autenticidade diretamente na fonte emissora (necessário para o nível de autenticidade)")+
+      area("reason","Motivo da decisão")+'<p class="muted">Extraia somente o necessário para comprovação profissional. O trabalhador confirma os dados extraídos. Documento recusado tem o arquivo apagado em 30 dias.</p>',"Salvar revisão"):
+      '<p>'+esc(doc.reason)+'</p>'+(doc.status==="approved"?'<p>'+esc(model.evidence_levels[doc.level]||"")+(doc.worker_confirmed===1?' · confirmado pelo trabalhador':doc.worker_confirmed===-1?' · trabalhador apontou divergência':'')+'</p>':'')))):[empty("Nenhuma evidência recebida.")]);
   if(page==="incidents") return heading("Registros de atendimento")+grid(model.incidents.length?model.incidents.map(item=>card(
     '<h3>'+esc(item.category)+'</h3><p>Processo '+item.process_id+'</p><p>'+esc(item.body)+'</p>'+
     (item.status==="pending"?form("g_case",hidden("id",item.id)+area("response","Resposta para quem abriu o registro"),"Resolver registro"):
@@ -120,7 +129,23 @@ function teamOptions(worker) {
   return worker.worked&&model.teams.length?detail("Equipes",model.teams.map(team=>
     clicked("g_member",team.id+":"+worker.user_id,(team.members.includes(worker.user_id)?"Remover de ":"Adicionar a ")+esc(team.name))).join("")):"";
 }
+function extractedBlock(doc){
+  if(doc.status!=="approved"||!doc.extracted) return "";
+  const x=JSON.parse(doc.extracted), names={funcao:"Função",empresa:"Empresa",periodo:"Período"};
+  return '<div class="extracted"><p><strong>Dados extraídos ('+esc(doc.extracted_by)+')</strong></p>'+Object.entries(x).map(([k,v])=>'<p>'+names[k]+': '+esc(v)+'</p>').join("")+
+    (doc.worker_confirmed===0?'<div class="line">'+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","1"),"Confirmar dados")+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","0"),"Há um erro")+'</div>':
+     '<p>'+(doc.worker_confirmed===1?"Você confirmou estes dados.":"Você apontou divergência; a equipe Vook vai revisar.")+'</p>')+'</div>';
+}
+async function readText(file){
+  const buffer=await file.arrayBuffer();
+  try{return new TextDecoder("utf-8",{fatal:true}).decode(buffer);}catch{return new TextDecoder("windows-1252").decode(buffer);}
+}
 async function gigPayload(action, data, payload) {
+  if(action==="cbo_import"){
+    const file=data.get("upload");
+    if(!file||file.size>3_000_000) throw new Error("Envie o CSV oficial da CBO (até 3 MB).");
+    payload.csv=await readText(file);delete payload.upload;return;
+  }
   if(["g_job","g_slot","g_rehire"].includes(action)){
     payload.starts=Math.floor(new Date(data.get("starts")).getTime()/1000);
     payload.ends=Math.floor(new Date(data.get("ends")).getTime()/1000);

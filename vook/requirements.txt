@@ -2,3 +2,4 @@
 gunicorn==23.0.0
 # Opcional: monitoramento de erros (ativo somente com SENTRY_DSN)
 sentry-sdk==2.19.2
+anthropic>=1.0  # opcional: Vook Scan com IA (VOOK_SCAN_AI=1)

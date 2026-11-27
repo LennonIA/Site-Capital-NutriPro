@@ -31,13 +31,13 @@ def post(context, base, action, data):
 def journey(base):
     from playwright.sync_api import expect, sync_playwright
     with sync_playwright() as p:
-        browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),args=["--no-sandbox"])
+        browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_BIN"),args=["--no-sandbox","--autoplay-policy=no-user-gesture-required"])
         corp=browser.new_context()
         person=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True)
         company,worker=corp.new_page(),person.new_page()
-        company.goto(base)
+        company.goto(base+"/app")
         login(company,"Empresa")
-        company.get_by_text("Publicar vaga",exact=True).click()
+        company.locator("summary",has_text="Publicar vaga").click()
         company.get_by_label("Cargo",exact=True).fill("Salgadeiro")
         company.get_by_label("Remuneração em reais").fill("3500")
         company.get_by_label("Jornada e horário").fill("08h às 16h")
@@ -46,15 +46,17 @@ def journey(base):
         company.get_by_role("button",name="Publicar vaga").click()
         expect(company.get_by_role("heading",name="Salgadeiro")).to_be_visible()
 
-        worker.goto(base)
+        worker.goto(base+"/app")
         registration=worker.get_by_role("article").filter(has=worker.get_by_role("heading",name="Criar conta"))
         registration.get_by_label("Nome ou nome da empresa").fill("Pessoa Teste")
         registration.get_by_label("E-mail").fill("trabalhador@example.test")
         registration.get_by_label("Senha com pelo menos 12 caracteres").fill("senha-ficticia-2026")
+        registration.locator("input[name=accept]").check()
         registration.get_by_role("button",name="Criar conta").click()
         expect(worker.get_by_role("heading",name="Vook ID · Passaporte Profissional")).to_be_visible()
         worker.get_by_label("Cidade",exact=True).fill("Brasília")
-        worker.get_by_label("Funções separadas por vírgula").fill("Salgadeiro")
+        worker.get_by_label("Funções (escolha uma ou mais)").fill("salgad")
+        worker.get_by_role("button",name="Salgadeiro",exact=True).click()
         worker.get_by_label("Competências separadas por vírgula").fill("Modelagem")
         worker.get_by_label("Pretensão salarial em reais").fill("3000")
         worker.get_by_label("Mostrar meu perfil na busca das empresas").check()
@@ -90,10 +92,12 @@ def journey(base):
         expect(worker.get_by_text("Proposta aceita",exact=True)).to_be_visible()
         company.reload()
         tab(company,"Seleções")
+        company.get_by_label("Aceito as condições comerciais do Vook Contrata").check()
+        expect(company.get_by_text("R$ 1.090,00",exact=False)).to_be_visible()
         company.get_by_role("button",name="Confirmar contratação").click()
-        expect(company.get_by_text("Contratação confirmada")).to_be_visible()
+        expect(company.get_by_text("Contratação confirmada",exact=True)).to_be_visible()
         company.get_by_role("button",name="Registrar experiência concluída").click()
-        expect(company.get_by_text("Experiência concluída")).to_be_visible()
+        expect(company.get_by_text("Experiência concluída",exact=True)).to_be_visible()
 
         company.get_by_text("Avaliar experiência",exact=True).click()
         company.get_by_label("Pontual",exact=True).check()
@@ -128,13 +132,76 @@ def journey(base):
         notify(worker)
         assert person.request.get(base+"/api/state").json()["reputation"]["count"]==0
         assert post(person,base,"resolve",{"review":1,"decision":"maintained"}).status==404
-        public.goto(base)
+        public.goto(base+"/app")
         login(public,"Administração")
         tab(public,"Contestações")
         public.get_by_role("button",name="Manter avaliação").click()
         expect(public.get_by_text("Mantida",exact=True)).to_be_visible()
         assert person.request.get(base+"/api/state").json()["reputation"]["count"]==1
+        commercial_ui(browser,base,company,worker,public)
         print("Fluxo Chromium aprovado: cadastro, vaga, compatibilidade, convite, entrevista, proposta, contratação, avaliações, passaporte, moderação e permissões.")
+
+AUDIO_SPY = """window.__plays=[];const _play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){const r=_play.call(this);window.__plays.push({src:this.currentSrc||this.src,muted:this.muted});
+r.then(()=>this.__ok=true).catch(()=>{});return r;};"""
+
+def commercial_ui(browser,base,company,worker,admin):
+    from playwright.sync_api import expect
+    # Garantia, cobrança e pagamento manual pela interface
+    company.reload()
+    tab(company,"Seleções")
+    expect(company.get_by_text("Início confirmado em",exact=False)).to_be_visible()
+    tab(company,"Financeiro")
+    expect(company.get_by_text("Faturável",exact=True)).to_be_visible()
+    expect(company.get_by_role("heading",name="Garantia Vook")).to_be_visible()
+    admin.reload()
+    tab(admin,"Financeiro")
+    admin.get_by_role("button",name="Gerar faturas pendentes").click()
+    notify(admin)
+    charge=admin.get_by_role("article").filter(has=admin.get_by_role("heading",name="Cobrança #1"))
+    charge.get_by_text("Registrar pagamento recebido").click()
+    charge.get_by_label("Referência (ID Pix / comprovante)").fill("E2E-TESTE-1")
+    charge.get_by_role("button",name="Registrar pagamento").click()
+    notify(admin)
+    company.reload()
+    tab(company,"Financeiro")
+    expect(company.get_by_text("Paga",exact=True).first).to_be_visible()
+    # Áudio Vook Elevate: arquivo válido, reprodução após sucesso e respeito à preferência
+    page=browser.new_context().new_page()
+    page.add_init_script(AUDIO_SPY)
+    page.goto(base+"/app")
+    meta=page.evaluate("""async()=>{const a=new Audio('/audio/vook-elevate.mp3');await new Promise((ok,no)=>{a.onloadedmetadata=ok;a.onerror=no});await a.play();return {d:a.duration,playing:!a.paused}}""")
+    assert 2.0<meta["d"]<3.5 and meta["playing"], meta
+    page.get_by_text("Som e acessibilidade").click()
+    page.get_by_role("button",name="Ouvir Elevate").click()
+    page.wait_for_timeout(300)
+    assert any("vook-elevate" in p["src"] and not p["muted"] for p in page.evaluate("window.__plays")),"preview"
+    page.get_by_label("Som Vook Elevate").uncheck()
+    count=len(page.evaluate("window.__plays"))
+    page.get_by_role("button",name="Ouvir Elevate").click()
+    page.wait_for_timeout(200)
+    assert len(page.evaluate("window.__plays"))==count,"som desativado não deve tocar"
+    page.reload()
+    page.get_by_text("Som e acessibilidade").click()
+    expect(page.get_by_label("Som Vook Elevate")).not_to_be_checked()
+    # Landing: pré-cadastro em celular, sem rolagem horizontal, com confirmação
+    mobile=browser.new_context(viewport={"width":360,"height":740},is_mobile=True,has_touch=True).new_page()
+    mobile.goto(base+"/")
+    assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(mobile.get_by_text("Pré-cadastro recebido!")).to_be_hidden()
+    mobile.get_by_role("link",name="Quero trabalhar").click()
+    mobile.get_by_label("Seu nome").fill("Pessoa Landing")
+    mobile.get_by_label("WhatsApp com DDD").fill("61 99999-1234")
+    mobile.get_by_label("Cidade",exact=True).fill("Brasília")
+    mobile.get_by_label("Profissão ou funções").fill("Garçom")
+    mobile.get_by_label("Diárias (Freelance)").check()
+    mobile.locator("input[name=consent]").check()
+    mobile.get_by_role("button",name="Enviar pré-cadastro").click()
+    expect(mobile.get_by_text("Pré-cadastro recebido!")).to_be_visible()
+    admin.reload()
+    tab(admin,"Fundadoras")
+    expect(admin.get_by_role("heading",name="Pessoa Landing")).to_be_visible()
+    print("Interface comercial aprovada: início, fatura, pagamento Pix manual, Garantia, áudio (preferência persistida) e pré-cadastro mobile.")
 
 def client(base):
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))

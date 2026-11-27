@@ -422,6 +422,19 @@ assert doc["level"] == "analisado" and json.loads(doc["extracted"])["funcao"] ==
 worker.call("g_scan_confirm", {"id": doc["id"], "confirm": True})
 assert worker.call("state")["evidence"][0]["worker_confirmed"] == 1
 ok("Scan: PDF com conteúdo ativo recusado; níveis de comprovação; dados extraídos confirmados pelo trabalhador")
+import scan_ai  # noqa: E402
+worker.call("g_scan", {"title": "CTPS", "category": "Registro de experiência (CTPS)", "mime": "application/pdf", "file": good, "ack": True})
+scan_ai.enabled, original = (lambda: True), scan_ai.extract
+scan_ai.extract = lambda mime, payload: {"funcao": "Padeiro", "empresa": "Padaria Exemplo", "periodo": "2021 a 2023", "tipo_documento": "CTPS", "legivel": True, "observacao": "Leitura nítida"}
+assert scan_ai.process_pending(app.connect) == 1
+ai_doc = next(d for d in admin.call("state")["evidence"] if d["title"] == "CTPS")
+assert ai_doc["status"] == "pending" and ai_doc["level"] == "apresentado" and "IA" in ai_doc["extracted_by"] and json.loads(ai_doc["extracted"])["funcao"] == "Padeiro"
+scan_ai.extract = lambda mime, payload: (_ for _ in ()).throw(RuntimeError("falha de rede"))
+worker.call("g_scan", {"title": "Contrato 2", "category": "Contrato de prestação de serviços", "mime": "application/pdf", "file": good, "ack": True})
+scan_ai.process_pending(app.connect)
+assert next(d for d in admin.call("state")["evidence"] if d["title"] == "Contrato 2")["extracted_by"].startswith("IA indisponível")
+scan_ai.enabled, scan_ai.extract = (lambda: False), original
+ok("IA do Scan (simulada): só sugere dados, não aprova nem eleva nível; falha cai para revisão manual")
 worker.call("notify_pref", {"email": False, "muted": []})
 with db() as d:
     n = d.execute("SELECT count(*) FROM outbox WHERE recipient='bruno@example.com'").fetchone()[0]

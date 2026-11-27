@@ -58,7 +58,7 @@ def new_session(db, user, ip, mfa=False):
 def session_user(db, token):
     if not token:
         return None
-    row = db.execute("""SELECT u.id,u.name,u.role,u.email,u.email_verified,u.totp_enabled,s.mfa
+    row = db.execute("""SELECT u.id,u.name,u.role,u.email,u.phone,u.email_verified,u.totp_enabled,s.mfa
         FROM sessions s JOIN users u ON u.id=s.user_id
         WHERE s.token=? AND s.expires>unixepoch() AND u.active=1""", (sha(token),)).fetchone()
     return dict(row) if row else None

@@ -73,3 +73,33 @@ header button.secondary{color:var(--navy);border-color:#c9d8e1}
 body{background:radial-gradient(ellipse at 95% 0,#DDF5E9 0,transparent 45%),#EAF1F7;min-height:100vh}header{background:#10243A;color:#fff;border:0}header .account,header .account span,header button.secondary{color:#fff}header button.secondary{border-color:#8ea9bc}.brand-crop{border-radius:8px}.hero{background:linear-gradient(125deg,#10243A,#194452);color:#fff;box-shadow:0 12px 35px #10243a20}.hero h1,.hero h2,.hero h3{color:#fff!important}.hero .eyebrow{color:#39FF88!important}.hero p{color:#e2edf5!important}.hero::after{content:"";width:230px;height:230px;top:-70px;right:-25px;border:32px solid #39ff8814;border-radius:50%}main,.top,.tabs{width:min(1440px,100%)}nav{background:#f7fbfe}.tabs button.active{color:#116747;border-color:#16A36D}.card{box-shadow:0 5px 20px #10243a09;border-radius:20px;border-color:#dce6ef;animation:appear .22s ease-out}.card h2,.card h3{color:#10243A}.good{background:#DDF5E9;color:#125c43}.mode-picker .current{background:#10243A;color:#39FF88;border-color:#10243A}button.primary{background:#10243A;color:#fff;min-height:44px;border-radius:12px}button.secondary{min-height:44px;border-radius:12px}button{transition:transform .12s,background .15s}button:active:not(:disabled){transform:scale(.97)}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #16805a;outline-offset:3px}header button:focus-visible{outline-color:#39FF88}button[aria-busy=true]{cursor:wait;opacity:.65}.progress{height:10px;border-radius:20px;background:#d7e6ee;overflow:hidden}.progress>span{display:block;height:100%;background:#16A36D}.settings{width:min(100%,1440px);margin:auto;padding:10px 30px;background:#DDF5E9;color:#10243A}.settings summary{color:#10243A}.settings .line{gap:18px;padding:8px 0}.settings input[type=range]{width:120px}.success-toast{position:fixed;z-index:10;bottom:24px;right:24px;width:min(370px,calc(100% - 48px));border-radius:22px;background:#10243A;color:#fff;padding:23px;box-shadow:0 15px 60px #10243a44;display:grid;grid-template-columns:58px 1fr;gap:15px;align-items:center;animation:pop .3s ease-out;pointer-events:none}.success-toast[hidden]{display:none}.success-toast strong{color:#39FF88;font-size:1.45rem;display:block}.success-toast p{color:white}.success-icon{height:54px;width:54px;border-radius:50%;display:grid;place-items:center;background:#39FF88;color:#10243A;font-size:32px;font-weight:900}.success-toast.grand .success-icon{box-shadow:0 0 0 9px #39ff8825;animation:pop .5s ease-out}.success-toast.exit{opacity:0;transition:opacity .2s}#notice{background:#10243A;color:#fff}#notice.error{background:#842f2f;color:#fff}@keyframes appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}@keyframes pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}@media(max-width:620px){.settings{padding:8px 16px}.success-toast{right:12px;bottom:12px;width:calc(100% - 24px)}.hero h1{font-size:2rem}.tabs button{min-height:44px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .progress progress{width:100%;height:10px;display:block;accent-color:#116747;border:0} .progress progress::-webkit-progress-bar{background:#d7e6ee}.progress progress::-webkit-progress-value{background:#116747}
+
+/* Vook Start: componentes comerciais, segurança e acessibilidade */
+.pilot-badge{background:#39FF88;color:#10243A;font-weight:800;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:5px 10px;margin-right:auto;margin-left:12px}
+.verify-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;padding:10px 16px;background:#10243A;color:#fff;font-size:.9rem}
+.verify-banner button.secondary{background:#39FF88;color:#10243A;border-color:#39FF88;min-height:38px}
+.table{display:grid;gap:0}
+.table .row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid #dce6ef}
+.table .row:last-child{border-bottom:0}
+.table small{color:#465d71}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#EAF1F7;color:#10243A;padding:10px 12px;border-radius:10px;word-break:break-all}
+.good-note{background:#DDF5E9;color:#10243A;border-radius:10px;padding:10px 12px}
+.eyebrow-dark{color:#0B6B45;font-weight:800;font-size:.78rem;letter-spacing:.09em;text-transform:uppercase}
+.center{text-align:center;margin-top:20px}
+.role-picker{display:grid;gap:8px;grid-column:1/-1}
+.role-suggest{display:flex;flex-wrap:wrap;gap:6px}
+.role-suggest .suggest{border:1px solid #9FB4C3;background:#fff;color:#10243A;border-radius:999px;padding:7px 12px;font-weight:650;min-height:36px}
+.role-suggest .suggest:hover,.role-suggest .suggest:focus-visible{background:#DDF5E9}
+.chip-btn{border:0;background:#10243A;color:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:.85rem;min-height:36px}
+.extracted{background:#EAF1F7;border-radius:12px;padding:10px 12px;margin-top:6px;display:grid;gap:4px}
+.extracted form{display:inline-grid}
+.evidence{border-top:1px solid #dce6ef;padding-top:10px}
+.skeleton{height:96px;border-radius:20px;margin-top:16px;background:linear-gradient(90deg,#dfe9f1 25%,#eef4f9 50%,#dfe9f1 75%);background-size:300% 100%;animation:shimmer 1.2s infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+.card a{color:#0B6B45;font-weight:650}
+.metric strong{color:#10243A}
+.price small{color:#465d71}
+@media(max-width:620px){.pilot-badge{display:none}.table .row{align-items:flex-start}}
+
+[hidden]{display:none!important}
+main>h2,main>.stack>h2{margin-top:28px;margin-bottom:4px}

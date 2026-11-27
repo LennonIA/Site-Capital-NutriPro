@@ -10,6 +10,7 @@ import commerce
 import growth
 import security
 import backup
+import scan_ai
 import hmac
 import hashlib
 import json
@@ -866,6 +867,8 @@ def handle(req):
                 extra = mutate(db, user, action, data)
         if security.smtp_configured():
             threading.Thread(target=security.flush_mail, args=(connect,), daemon=True).start()
+        if action == "g_scan" and scan_ai.enabled():
+            threading.Thread(target=scan_ai.process_pending, args=(connect,), daemon=True).start()
         return json_response({"ok": True, **(extra or {})}, session=session)
     except Invalid as error:
         return json_response({"error": str(error), **error.extra}, error.status)
@@ -941,6 +944,7 @@ def start_background():
             try:
                 maintenance()
                 security.flush_mail(connect)
+                scan_ai.process_pending(connect)
             except Exception as exc:  # noqa: BLE001
                 security.log("maintenance_error", error=repr(exc))
             time.sleep(int(os.environ.get("VOOK_MAINTENANCE_SECONDS", "600")))
