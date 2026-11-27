@@ -1,0 +1,7 @@
+*.sqlite*
+__pycache__
+backups
+data
+dist
+.env
+test_*.py

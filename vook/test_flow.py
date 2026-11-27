@@ -159,7 +159,7 @@ def api_journey(base):
     company("job",{"title":"Salgadeiro","city":"Brasília","skills":"Modelagem","salary":3500,
                    "schedule":"08h às 16h","contract":"CLT","description":"Produção de salgados."})
     job = company("state")["jobs"][0]["id"]
-    worker("register",{"role":"worker","name":"Pessoa Teste","email":"test@example.test","password":"senha-ficticia-2026"})
+    worker("register",{"role":"worker","name":"Pessoa Teste","email":"test@example.test","password":"senha-ficticia-2026","accept":True})
     person = worker("state")["user"]["id"]
     profile = {"name":"Pessoa Teste","city":"Brasília","roles":"Salgadeiro","skills":"Modelagem","experience":"Dois anos",
                "salary":3000,"contract":"CLT","availability":"Empregado, mas aberto a propostas","visible":True}
@@ -174,12 +174,12 @@ def api_journey(base):
     company("invite",{"job":job,"worker":person})
     company("invite",{"job":job,"worker":person},409)
     pid = worker("state")["processes"][0]["id"]
-    outsider("register",{"role":"worker","name":"Outra Pessoa","email":"other@example.test","password":"senha-ficticia-2026"})
+    outsider("register",{"role":"worker","name":"Outra Pessoa","email":"other@example.test","password":"senha-ficticia-2026","accept":True})
     outsider("message",{"process":pid,"body":"Teste de acesso"},403)
     worker("transition",{"process":pid,"stage":"hired"},403)
     for account, stage in ((worker,"accepted"),(company,"interview"),(company,"offer"),
                            (worker,"agreed"),(company,"hired"),(company,"completed")):
-        account("transition",{"process":pid,"stage":stage,"interview":"2099-01-01T10:00"})
+        account("transition",{"process":pid,"stage":stage,"interview":"2099-01-01T10:00","accept_commercial":True})
         assert worker("state")["processes"][0]["stage"]==stage
     company("message",{"process":pid,"body":"Experiência concluída."})
     assert worker("state")["processes"][0]["messages"][0]["body"]=="Experiência concluída."
@@ -204,7 +204,7 @@ def api_journey(base):
     assert worker("state")["reputation"]["count"]==1
     company("close_job",{"job":job})
     assert job not in [item["id"] for item in worker("state")["jobs"]]
-    with urllib.request.urlopen(base+"/") as response:
+    with urllib.request.urlopen(base+"/app") as response:
         assert b"/app.js" in response.read()
     print("Fluxo HTTP aprovado: cadastro, vaga, compatibilidade, convite, entrevista, proposta, contratação, avaliações, passaporte, moderação e permissões.")
 
@@ -280,7 +280,7 @@ def gigs_journey(base, db_path):
     worker("g_transition",{"process":second,"stage":"closed","reason":"Imprevisto"})
     assert next(job for job in company("state")["jobs"] if job["id"]==service)["open"]
     doc={"title":"Contrato fictício","category":"Contrato de prestação de serviços","mime":"application/pdf","ack":True,
-         "file":base64.b64encode(b"%PDF-1.4\nFixture de teste").decode()}
+         "file":base64.b64encode(b"%PDF-1.4\nFixture de teste\n%%EOF\n").decode()}
     worker("g_scan",{**doc,"file":"nonsense!"},400)
     worker("g_scan",doc)
     docid=worker("state")["evidence"][0]["id"]
@@ -300,7 +300,7 @@ def main():
         port=sock.getsockname()[1]
         sock.close()
         base=f"http://127.0.0.1:{port}"
-        env={**os.environ,"PORT":str(port),"VOOK_DEMO":"1","VOOK_DB":str(Path(tmp)/"test.sqlite")}
+        env={**os.environ,"PORT":str(port),"VOOK_DEMO":"1","VOOK_LOG_REQUESTS":"0","VOOK_DB":str(Path(tmp)/"test.sqlite")}
         with subprocess.Popen([sys.executable,str(ROOT/"app.py")],env=env) as server:
             try:
                 for _ in range(60):

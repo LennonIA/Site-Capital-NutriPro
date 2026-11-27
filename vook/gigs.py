@@ -4,6 +4,13 @@ import binascii
 import time
 import unicodedata
 
+import commerce
+
+HOOK = None  # definido pelo app: entrega por e-mail conforme preferências
+INCIDENTS = ("Ocorrência", "Denúncia", "Contestação", "Não comparecimento", "Contestação de cobrança")
+LEVELS = {"apresentado": "Documento apresentado", "analisado": "Documento analisado", "confirmado": "Experiência confirmada", "autenticado": "Autenticidade documental verificada"}
+RISKY_PDF = (b"/JavaScript", b"/JS", b"/Launch", b"/EmbeddedFile", b"/RichMedia", b"/XFA")
+
 MODES = {"freelance":"Vook Freelance","service":"Vook Serviços"}
 KINDS = {"freelance":("Demanda pontual · análise necessária", "Trabalho temporário via agência"),
          "service":("Autônomo", "MEI", "Pessoa jurídica")}
@@ -53,8 +60,10 @@ def score(job, demand, worker, normalize):
     return {"score":round(sum(weight*fit for _,weight,fit in factors)),
             "criteria":[{"name":name,"weight":weight,"points":round(weight*fit)} for name,weight,fit in factors]}
 
-def notify(db,uid,text,job=None):
-    db.execute("INSERT INTO alerts(user_id,text,created,job_id) VALUES (?,?,unixepoch(),?)",(uid,text,job))
+def notify(db,uid,text,job=None,kind="geral"):
+    db.execute("INSERT INTO alerts(user_id,text,created,job_id,kind) VALUES (?,?,unixepoch(),?,?)",(uid,text,job,kind))
+    if HOOK:
+        HOOK(db,uid,text,kind)
 
 def publish_alerts(db,job_id):
     job=db.execute("SELECT * FROM jobs WHERE id=?",(job_id,)).fetchone()
@@ -102,14 +111,22 @@ def decode_evidence(data, field, require):
         require(False,"Arquivo inválido.",400)
     require(mime in magics and content.startswith(magics[mime]) and len(content)<=1024*1024,
             "Use um PDF, PNG ou JPG de até 1 MB.",400)
+    if mime=="application/pdf":
+        require(not any(marker in content for marker in RISKY_PDF),"PDF com conteúdo ativo (scripts ou anexos) não é aceito. Gere o PDF novamente ou envie uma imagem.",400)
+        require(b"%%EOF" in content[-2048:],"PDF incompleto ou corrompido.",400)
+    if mime=="image/png":
+        require(content.rstrip().endswith(b"IEND\xaeB`\x82"),"Imagem PNG incompleta ou corrompida.",400)
+    if mime=="image/jpeg":
+        require(content.rstrip(b"\x00").endswith(b"\xff\xd9"),"Imagem JPG incompleta ou corrompida.",400)
     return mime,content
 
 def extend(db, base, user, public_review, rows, normalize, reputation):
     uid,role=user["id"],user["role"]
-    base.update(modes=MODES, kinds=KINDS, units=UNITS, evidence_types=EVIDENCE)
+    base.update(modes=MODES, kinds=KINDS, units=UNITS, evidence_types=EVIDENCE, incident_types=INCIDENTS)
     if role=="admin":
-        base["evidence"]=rows(db,"""SELECT e.id,e.category,e.title,e.status,e.reason,u.name
+        base["evidence"]=rows(db,"""SELECT e.id,e.category,e.title,e.status,e.reason,e.level,e.extracted,e.extracted_by,e.worker_confirmed,u.name
             FROM evidence e JOIN users u ON u.id=e.owner ORDER BY e.id DESC""")
+        base["evidence_levels"]=LEVELS
         base["incidents"]=rows(db,"SELECT * FROM incident ORDER BY id DESC")
         base["badge_rules"]=rows(db,"SELECT * FROM badge_rule")
         return
@@ -169,7 +186,8 @@ def extend(db, base, user, public_review, rows, normalize, reputation):
         configs=rows(db,"SELECT * FROM gig_profile WHERE user_id=?",(uid,))
         base["gig_profile"]=configs[0] if configs else {}
         base["calendar"]=rows(db,"SELECT id,starts,ends FROM calendar WHERE user_id=? AND ends>unixepoch() ORDER BY starts",(uid,))
-        base["evidence"]=rows(db,"SELECT id,category,title,status,reason FROM evidence WHERE owner=? ORDER BY id DESC",(uid,))
+        base["evidence"]=rows(db,"SELECT id,category,title,status,reason,level,extracted,extracted_by,worker_confirmed FROM evidence WHERE owner=? ORDER BY id DESC",(uid,))
+        base["evidence_levels"]=LEVELS
         base["badges"]=badge_names(db,uid,public_review)
         base["freelance_reputation"]=reputation(db,uid,mode="freelance")
         base["service_reputation"]=reputation(db,uid,mode="service")
@@ -240,6 +258,8 @@ def mutate(db,user,action,data,field,number,require,process):
             require(stage in ("invited","interested","conditions","scheduled"),"Esta etapa não pode ser cancelada.")
             require(not (stage=="scheduled" and now>=demand["ends"]),"Registre uma ocorrência após o horário do trabalho.")
             db.execute("UPDATE gig_process SET cancellation=? WHERE process_id=?",(field(data,"reason",500),pid))
+            if stage=="scheduled":
+                commerce.on_gig_cancel(db,pid,demand,company)
             if stage=="scheduled" and demand["starts"]>now:
                 db.execute("UPDATE jobs SET open=1 WHERE id=?",(job["id"],))
                 publish_alerts(db,job["id"])
@@ -250,6 +270,7 @@ def mutate(db,user,action,data,field,number,require,process):
         elif dest=="scheduled":
             require(role=="worker" and stage=="conditions" and job["open"] and eligible(db,uid,job,demand,pid,strict=False),"Oportunidade ou agenda indisponível.",409)
             db.execute("UPDATE gig_process SET scheduled=unixepoch() WHERE process_id=?",(pid,))
+            commerce.on_gig_scheduled(db,pid,job,demand)
             db.execute("UPDATE jobs SET open=0 WHERE id=?",(job["id"],))
             for other in db.execute("SELECT id,worker_id FROM processes WHERE job_id=? AND id<>? AND stage IN ('invited','interested','conditions')",(job["id"],pid)).fetchall():
                 db.execute("UPDATE processes SET stage='closed' WHERE id=?",(other["id"],))
@@ -290,9 +311,13 @@ def mutate(db,user,action,data,field,number,require,process):
         p=process(db,user,data)
         require(details(db,p["job_id"]))
         category=field(data,"category")
-        require(category in ("Ocorrência","Denúncia","Contestação"),"Categoria inválida.",400)
+        require(category in INCIDENTS,"Categoria inválida.",400)
+        require(category not in INCIDENTS[3:] or (company and p["stage"] in ("scheduled","completed")),
+                "Esse registro é feito pela empresa após a confirmação do trabalho.",400)
         db.execute("INSERT INTO incident(process_id,author,category,body,created) VALUES (?,?,?,?,unixepoch())",
                    (p["id"],uid,category,field(data,"body",1500)))
+        if category in INCIDENTS[3:]:
+            commerce.dispute(db,p["id"],category+" · em análise pela Vook")
     elif action=="g_case":
         require(role=="admin")
         item=db.execute("SELECT * FROM incident WHERE id=?",(number(data,"id",1),)).fetchone()
@@ -308,6 +333,11 @@ def mutate(db,user,action,data,field,number,require,process):
         mime,content=decode_evidence(data,field,require)
         db.execute("INSERT INTO evidence(owner,category,title,mime,payload,created) VALUES (?,?,?,?,?,unixepoch())",
                    (uid,category,field(data,"title",80),mime,content))
+    elif action=="g_scan_confirm":
+        doc=db.execute("SELECT * FROM evidence WHERE id=? AND owner=? AND status='approved' AND extracted<>''",(number(data,"id",1),uid)).fetchone()
+        require(role=="worker" and doc,"Nada para confirmar.",404)
+        require(data.get("confirm") in (True,False),"Confirme ou recuse os dados.",400)
+        db.execute("UPDATE evidence SET worker_confirmed=? WHERE id=?",(1 if data.get("confirm") is True else -1,doc["id"]))
     elif action=="g_scan_remove":
         require(role=="worker" and db.execute("DELETE FROM evidence WHERE id=? AND owner=?",(number(data,"id",1),uid)).rowcount)
     elif action=="g_scan_review":
@@ -316,9 +346,15 @@ def mutate(db,user,action,data,field,number,require,process):
         require(decision in ("approved","rejected"),"Decisão inválida.",400)
         doc=db.execute("SELECT owner FROM evidence WHERE id=? AND status='pending'",(number(data,"id",1),)).fetchone()
         require(doc)
-        db.execute("UPDATE evidence SET status=?,reason=?,reviewed=unixepoch() WHERE id=?",
-                   (decision,field(data,"reason",300),number(data,"id",1)))
-        notify(db,doc["owner"],"Vook Scan · Uma evidência foi revisada.")
+        level=field(data,"level",20,False) or ("analisado" if decision=="approved" else "apresentado")
+        require(level in LEVELS,"Nível inválido.",400)
+        require(level!="autenticado" or data.get("source_checked") is True,"Autenticidade só é marcada após conferência na fonte emissora.",400)
+        extracted={k:field(data,k,120,False) for k in ("funcao","empresa","periodo")}
+        db.execute("UPDATE evidence SET status=?,reason=?,reviewed=unixepoch(),level=?,extracted=?,extracted_by='revisão manual',worker_confirmed=0,purge_after=? WHERE id=?",
+                   (decision,field(data,"reason",300),level if decision=="approved" else "apresentado",
+                    __import__("json").dumps({k:v for k,v in extracted.items() if v},ensure_ascii=False),
+                    int(time.time())+30*86400 if decision=="rejected" else None,number(data,"id",1)))
+        notify(db,doc["owner"],"Vook Scan · Uma evidência foi revisada. Confira os dados extraídos.",None,"scan")
     elif action=="g_badge":
         require(role=="admin")
         key=field(data,"key")
