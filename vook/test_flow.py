@@ -23,7 +23,7 @@ def tab(page, name):
 
 def notify(page):
     from playwright.sync_api import expect
-    expect(page.get_by_role("status")).to_have_text("Alteração registrada.")
+    expect(page.locator("#notice")).to_have_text("Alteração registrada.")
 
 def post(context, base, action, data):
     return context.request.post(base+"/api/"+action,data=data)
@@ -201,7 +201,63 @@ def commercial_ui(browser,base,company,worker,admin):
     admin.reload()
     tab(admin,"Fundadoras")
     expect(admin.get_by_role("heading",name="Pessoa Landing")).to_be_visible()
+    whatsapp_ui(browser,base,admin)
+    scan_ui(browser,base)
     print("Interface comercial aprovada: início, fatura, pagamento Pix manual, Garantia, áudio (preferência persistida) e pré-cadastro mobile.")
+
+def whatsapp_ui(browser,base,admin):
+    from playwright.sync_api import expect
+    admin.context.request.post(base+"/api/c_setting",data={"key":"support_whatsapp","value":"(61) 99999-0000"})
+    admin.reload()
+    expect(admin.get_by_role("link",name="Falar com a Vook no WhatsApp")).to_have_attribute("href",__import__("re").compile(r"^https://wa\.me/5561999990000\?text="))
+    tab(admin,"Fundadoras")
+    card=admin.get_by_role("article").filter(has=admin.get_by_role("heading",name="Pessoa Landing"))
+    card.get_by_text("Enviar mensagem no WhatsApp").click()
+    card.get_by_label("Modelo").select_option(label="Boas-vindas · profissional")
+    text=card.locator("[data-wa-text]").input_value()
+    assert text.startswith("Oi, Pessoa!") and "gratuita" in text and "utm_source=whatsapp" in text, text
+    admin.context.route("https://wa.me/**",lambda route:route.fulfill(status=200,content_type="text/html",body="wa"))
+    with admin.expect_popup() as popup:
+        card.get_by_role("button",name="Abrir no WhatsApp").click()
+    popup.value.wait_for_load_state()
+    assert popup.value.url.startswith("https://wa.me/5561999991234?text="),popup.value.url
+    popup.value.close()
+    admin.wait_for_timeout(600)
+    admin.get_by_role("article").filter(has=admin.get_by_role("heading",name="Pessoa Landing")).locator("summary",has_text="Histórico").click()
+    expect(admin.get_by_text("WhatsApp aberto com a mensagem: Boas-vindas · profissional")).to_be_visible()
+    landing=browser.new_context().new_page()
+    landing.goto(base+"/")
+    expect(landing.locator("a[data-wa]")).to_be_visible()
+    expect(landing.locator("[data-identity]")).to_contain_text("45.544.215/0001-01")
+
+def scan_ui(browser,base):
+    """Foto do documento -> leitura no aparelho (OCR) -> conferência -> envio. Sem API paga."""
+    import tempfile
+    from playwright.sync_api import expect
+    doc=browser.new_page(viewport={"width":900,"height":420})
+    doc.set_content("<body style='margin:0;background:#f4f1e8;font:30px/1.7 Arial;padding:30px;color:#222'><b>CONTRATO DE TRABALHO</b><br>Empregador: PADARIA SOL LTDA<br>Cargo: Padeiro<br>Data de admissão: 01/03/2021<br>Data de saída: 15/08/2023</body>")
+    image=str(Path(tempfile.mkdtemp())/"documento.png")
+    doc.screenshot(path=image)
+    page=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True).new_page()
+    errors=[]
+    page.on("pageerror",lambda e:errors.append(str(e)))
+    page.on("console",lambda m:errors.append(m.text) if m.type=="error" else None)
+    page.goto(base+"/app")
+    login(page,"Profissional")
+    tab(page,"Vook ID")
+    page.locator("input[name=camera]").set_input_files(image)
+    page.get_by_role("button",name="Ler dados do documento").click()
+    expect(page.locator("[data-scan-status]")).to_contain_text("Lemos 3 de 3 campos",timeout=150000)
+    assert page.locator("input[name=funcao]").input_value()=="Padeiro"
+    assert page.locator("input[name=empresa]").input_value()=="PADARIA SOL LTDA"
+    assert page.locator("input[name=periodo]").input_value()=="03/2021 a 08/2023"
+    page.locator("input[name=title]").fill("CTPS fotografada")
+    page.locator("[data-submit=g_scan] input[name=ack]").check()
+    page.get_by_role("button",name="Enviar evidência").click()
+    expect(page.locator("#vook-success")).to_be_visible()
+    expect(page.get_by_text("Aguardando a análise da equipe Vook.")).to_be_visible()
+    assert not errors, errors
+    print("Scan no aparelho aprovado: foto -> OCR local -> 3/3 campos -> envio pendente de análise, sem erros de CSP.")
 
 def client(base):
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))

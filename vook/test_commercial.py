@@ -422,19 +422,17 @@ assert doc["level"] == "analisado" and json.loads(doc["extracted"])["funcao"] ==
 worker.call("g_scan_confirm", {"id": doc["id"], "confirm": True})
 assert worker.call("state")["evidence"][0]["worker_confirmed"] == 1
 ok("Scan: PDF com conteúdo ativo recusado; níveis de comprovação; dados extraídos confirmados pelo trabalhador")
-import scan_ai  # noqa: E402
-worker.call("g_scan", {"title": "CTPS", "category": "Registro de experiência (CTPS)", "mime": "application/pdf", "file": good, "ack": True})
-scan_ai.enabled, original = (lambda: True), scan_ai.extract
-scan_ai.extract = lambda mime, payload: {"funcao": "Padeiro", "empresa": "Padaria Exemplo", "periodo": "2021 a 2023", "tipo_documento": "CTPS", "legivel": True, "observacao": "Leitura nítida"}
-assert scan_ai.process_pending(app.connect) == 1
-ai_doc = next(d for d in admin.call("state")["evidence"] if d["title"] == "CTPS")
-assert ai_doc["status"] == "pending" and ai_doc["level"] == "apresentado" and "IA" in ai_doc["extracted_by"] and json.loads(ai_doc["extracted"])["funcao"] == "Padeiro"
-scan_ai.extract = lambda mime, payload: (_ for _ in ()).throw(RuntimeError("falha de rede"))
-worker.call("g_scan", {"title": "Contrato 2", "category": "Contrato de prestação de serviços", "mime": "application/pdf", "file": good, "ack": True})
-scan_ai.process_pending(app.connect)
-assert next(d for d in admin.call("state")["evidence"] if d["title"] == "Contrato 2")["extracted_by"].startswith("IA indisponível")
-scan_ai.enabled, scan_ai.extract = (lambda: False), original
-ok("IA do Scan (simulada): só sugere dados, não aprova nem eleva nível; falha cai para revisão manual")
+worker.call("g_scan", {"title": "CTPS", "category": "Registro de experiência (CTPS)", "mime": "application/pdf", "file": good, "ack": True,
+                       "funcao": "Padeiro", "empresa": "Padaria Exemplo", "periodo": "03/2021 a 08/2023", "ocr": True})
+mine = next(d for d in worker.call("state")["evidence"] if d["title"] == "CTPS")
+assert mine["status"] == "pending" and mine["level"] == "apresentado" and mine["worker_confirmed"] == 1
+assert "aparelho" in mine["extracted_by"] and json.loads(mine["extracted"])["empresa"] == "Padaria Exemplo"
+admin_doc = next(d for d in admin.call("state")["evidence"] if d["title"] == "CTPS")
+assert admin_doc["level"] == "apresentado" and admin_doc["extracted"]
+worker.call("g_scan", {"title": "Contrato 2", "category": "Contrato de prestação de serviços", "mime": "application/pdf", "file": good, "ack": True, "funcao": "x" * 200}, 400)
+manual = worker.call("g_scan", {"title": "Contrato 3", "category": "Contrato de prestação de serviços", "mime": "application/pdf", "file": good, "ack": True, "funcao": "Eletricista"})
+assert next(d for d in worker.call("state")["evidence"] if d["title"] == "Contrato 3")["extracted_by"] == "Informado pelo trabalhador"
+ok("Scan: dados lidos no aparelho chegam como sugestão pendente (nível 'apresentado'); a IA paga não existe")
 worker.call("notify_pref", {"email": False, "muted": []})
 with db() as d:
     n = d.execute("SELECT count(*) FROM outbox WHERE recipient='bruno@example.com'").fetchone()[0]
@@ -481,7 +479,7 @@ with tempfile.TemporaryDirectory() as tmp:
     app.initialize()
     with app.connect() as d:
         assert d.execute("SELECT name FROM users WHERE id=1").fetchone()[0] == "Usuário Antigo"
-        assert d.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 4
+        assert d.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 5
         assert d.execute("SELECT created FROM jobs").fetchone()[0] > 0
     ok("Banco da versão anterior migrado preservando dados (migrações idempotentes)")
     archive = backup.create(app.DB, Path(tmp) / "bk")
@@ -495,5 +493,73 @@ with tempfile.TemporaryDirectory() as tmp:
     app.DB = saved
     app.DEMO = True
     os.environ["VOOK_DEMO"] = "1"
+
+
+section("E-mail Brevo, identidade e WhatsApp")
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+received = []
+
+class FakeBrevo(BaseHTTPRequestHandler):
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        received.append((self.headers.get("api-key"), body))
+        code = 400 if body["to"][0]["email"].startswith("falha") else 201
+        self.send_response(code)
+        self.end_headers()
+        self.wfile.write(b'{"message":"sender not valid"}' if code == 400 else b'{"messageId":"<1@brevo>"}')
+
+    def log_message(self, *a):
+        pass
+
+fake = HTTPServer(("127.0.0.1", 0), FakeBrevo)
+threading.Thread(target=fake.serve_forever, daemon=True).start()
+os.environ.update(BREVO_API_KEY="chave-de-teste", VOOK_MAIL_FROM="Vook <nao-responda@vook.com.br>", BREVO_API_URL=f"http://127.0.0.1:{fake.server_port}/v3/smtp/email")
+assert security.mail_provider() == "brevo" and security.sender() == ("Vook", "nao-responda@vook.com.br")
+with db() as d:
+    d.execute("DELETE FROM outbox WHERE status='queued'")
+    security.queue_mail(d, "pessoa@example.com", "Confirme seu e-mail", "Link: https://x/verify?token=abc", "verify")
+    security.queue_mail(d, "falha@example.com", "Teste de falha", "x", "conta")
+security.flush_mail(app.connect)
+with db() as d:
+    sent = d.execute("SELECT status,body FROM outbox WHERE recipient='pessoa@example.com' ORDER BY id DESC").fetchone()
+    failed = d.execute("SELECT status,tries,error FROM outbox WHERE recipient='falha@example.com' ORDER BY id DESC").fetchone()
+key, payload = received[0]
+assert key == "chave-de-teste" and payload["sender"] == {"name": "Vook", "email": "nao-responda@vook.com.br"} and payload["to"] == [{"email": "pessoa@example.com"}]
+assert sent["status"] == "sent" and sent["body"] == ""        # link de verificação não fica guardado após o envio
+assert failed["status"] == "queued" and failed["tries"] == 1 and "sender not valid" in failed["error"]
+ok("Brevo (API HTTPS): payload correto, link sensível descartado após envio, falha mantém fila com erro legível")
+assert admin.call("state")["mail"] == "brevo"
+admin.call("mail_test", {})
+assert worker.call("state")["user"] and company.call("state")["mail"] == "brevo"
+company.call("mail_test", {}, 404)
+for k in ("BREVO_API_KEY", "VOOK_MAIL_FROM", "BREVO_API_URL"):
+    os.environ.pop(k)
+admin.call("mail_test", {}, 409)
+ok("Teste de e-mail só para administração e só com provedor configurado")
+
+pub = anon.call("/api/prices")["public"]
+assert pub["trade_name"] == "Vook" and pub["cnpj"] == "45.544.215/0001-01" and pub["whatsapp"] == ""
+admin.call("c_setting", {"key": "company_cnpj", "value": "11.111.111/1111-11"}, 400)
+admin.call("c_setting", {"key": "company_legal_name", "value": "VOOK TECNOLOGIA LTDA"})
+admin.call("c_setting", {"key": "support_whatsapp", "value": "(61) 99999-0000"})
+admin.call("c_setting", {"key": "support_whatsapp", "value": "123"}, 400)
+pub = anon.call("/api/prices")["public"]
+assert pub["legal_name"] == "VOOK TECNOLOGIA LTDA" and pub["whatsapp"] == "5561999990000"
+_, _, page = app.respond(app.Request("GET", "/legal/politica-de-privacidade", {}, b"", "1"))
+assert b"VOOK TECNOLOGIA LTDA" in page and b"45.544.215/0001-01" in page and b"nome fantasia" in page
+ok("CNPJ validado, razão social/fantasia nas minutas e no site, WhatsApp normalizado (55 + DDD)")
+
+tpl = admin.call("state")["templates"]
+assert {"convite_fundadora", "boas_vindas_empresa", "boas_vindas_profissional", "indicacao", "suporte"} <= {t["key"] for t in tpl}
+admin.call("w_template", {"key": "indicacao", "title": "Indicar a Vook", "body": "Conheça a Vook: {link}"})
+assert "Conheça a Vook: http" in anon.call("/api/prices")["public"]["share_text"]
+worker.call("w_template", {"key": "indicacao", "title": "x", "body": "x"}, 404)
+lead_id = admin.call("state")["leads"]["items"][0]["id"]
+admin.call("w_log", {"id": lead_id, "title": "Convite · Empresa Fundadora"})
+events = next(i for i in admin.call("state")["leads"]["items"] if i["id"] == lead_id)["events"]
+assert any("WhatsApp aberto com a mensagem" in e["body"] for e in events)
+assert any("Bem-vindo" in a["text"] for a in worker.call("state")["alerts"])
+ok("Modelos de WhatsApp editáveis só pela administração; envio manual registrado no histórico; boas-vindas no Radar")
 
 print(f"\nOperação Start: {len(RESULTS)} verificações aprovadas.")

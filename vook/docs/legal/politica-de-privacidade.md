@@ -2,7 +2,7 @@
 
 > MINUTA PARA REVISÃO JURÍDICA · versão 2026-11-27. Campos entre colchetes devem ser preenchidos antes da publicação definitiva.
 
-A Vook é operada por **[RAZÃO SOCIAL]**, CNPJ **[●]**, com sede em **[endereço]** ("Vook", "nós"). Esta política explica como tratamos dados pessoais de profissionais, empresas e visitantes, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
+A Vook (nome fantasia de **{{razao_social}}**), CNPJ **{{cnpj}}**, com sede em **{{endereco}}** ("Vook", "nós"). Esta política explica como tratamos dados pessoais de profissionais, empresas e visitantes, conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 — LGPD).
 
 ## Quais dados tratamos
 - **Pré-cadastro:** nome, WhatsApp, e-mail, cidade, segmento, profissão de interesse e informações que você escrever sobre a necessidade.
@@ -42,13 +42,13 @@ Não pedimos raça, religião, orientação sexual, opinião política, saúde o
 - Registros de acesso: pelo prazo do Marco Civil da Internet (6 meses) ou maior, se necessário para defesa de direitos.
 
 ## Seus direitos
-Você pode pedir confirmação, acesso, correção, anonimização, portabilidade, exclusão, informação sobre compartilhamentos e revogação de consentimento (art. 18 da LGPD), pelo e-mail **[privacidade@dominio]**. Respondemos em até 15 dias.
+Você pode pedir confirmação, acesso, correção, anonimização, portabilidade, exclusão, informação sobre compartilhamentos e revogação de consentimento (art. 18 da LGPD), pelo e-mail **{{email_privacidade}}**. Respondemos em até 15 dias.
 
 ## Segurança
 Usamos conexão criptografada (HTTPS), senhas com hash scrypt, sessões com expiração, verificação em duas etapas para administradores, limite de tentativas de login, controle de acesso por perfil, auditoria e backups.
 
 ## Encarregado (DPO)
-**[Nome do encarregado]** · **[e-mail]**
+Nome do encarregado: **[a definir]** · **{{email_privacidade}}**
 
 ## Alterações
 Avisaremos mudanças relevantes por e-mail ou no aplicativo.

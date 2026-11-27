@@ -10,7 +10,7 @@ import commerce
 import growth
 import security
 import backup
-import scan_ai
+import messaging
 import hmac
 import hashlib
 import json
@@ -99,6 +99,8 @@ def initialize():
         db.close()
     if applied:
         security.log("migrations_applied", versions=applied)
+    if ENV == "production" and not os.environ.get("VOOK_PUBLIC_URL"):
+        security.log("warning", message="Defina VOOK_PUBLIC_URL (links de e-mail, WhatsApp e compartilhamento usam este endereço).")
     with connect() as db:
         db.executemany("INSERT OR IGNORE INTO catalog VALUES (?,?)", [
             ("segment", x) for x in ("Padaria", "Restaurante", "Supermercado", "Indústria de alimentos", "Hotel", "Lanchonete",
@@ -110,6 +112,7 @@ def initialize():
             (1, "Gratuito", 0, "Cadastro empresarial e acesso básico"), (2, "Vaga avulsa", 99, "Uma publicação e gestão de candidaturas"),
             (3, "Empresarial", 249, "Até cinco vagas mensais e banco de talentos"), (4, "Redes", 699, "Gestão centralizada de unidades")])
         commerce.seed(db)
+        messaging.seed(db)
         if DEMO and not db.execute("SELECT 1 FROM users").fetchone():
             seed_demo(db)
         if ENV == "production":
@@ -249,7 +252,8 @@ gigs.HOOK = email_hook
 # ---------------------------------------------------------------- leitura do estado
 def state(db, user):
     base = {"demo": DEMO, "env": ENV, "pilot": PILOT, "version": VERSION, "user": user,
-            "mail": security.smtp_configured(), "require_verified": require_verified()}
+            "mail": security.mail_provider(), "require_verified": require_verified()}
+    base["public"] = messaging.public(db, security.public_url())
     if not user:
         return base
     uid, role = user["id"], user["role"]
@@ -277,7 +281,7 @@ def state(db, user):
             disputes=rows(db, "SELECT d.*,r.stars,r.praise FROM disputes d JOIN reviews r ON r.id=d.review_id ORDER BY r.id DESC"),
             accounts=rows(db, "SELECT id,name,email,role,active,email_verified,totp_enabled,created FROM users ORDER BY id DESC LIMIT 300"),
             outbox=rows(db, "SELECT id,recipient,subject,kind,status,error,created,sent FROM outbox ORDER BY id DESC LIMIT 100"),
-            finance=commerce.admin_view(db), leads=growth.leads(db),
+            finance=commerce.admin_view(db), leads=growth.leads(db), templates=messaging.templates(db),
             mfa_enabled=bool(db.execute("SELECT totp_enabled FROM users WHERE id=?", (uid,)).fetchone()[0]))
         gigs.extend(db, base, user, PUBLIC, rows, items, reviews)
         return base
@@ -323,7 +327,7 @@ def state(db, user):
 
 def require_verified():
     flag = os.environ.get("VOOK_REQUIRE_VERIFIED")
-    return flag == "1" if flag in ("0", "1") else security.smtp_configured()
+    return flag == "1" if flag in ("0", "1") else security.mail_configured()
 
 
 # ---------------------------------------------------------------- ações
@@ -394,6 +398,8 @@ def mutate(db, user, action, data):
         outcome = commerce.mutate(db, user, action, data, field, number, require, notify)
         require(outcome, "Operação indisponível.", 404)
         result = outcome if isinstance(outcome, dict) else None
+    elif action.startswith("w_"):
+        require(messaging.mutate(db, user, action, data, field, number, require), "Operação indisponível.", 404)
     elif action.startswith("l_"):
         outcome = growth.mutate(db, user, action, data, field, number, require)
         require(outcome, "Operação indisponível.", 404)
@@ -551,6 +557,10 @@ def mutate(db, user, action, data):
             token = security.issue_token(db, target["id"], "reset", 24 * 3600)
             result = {"link": f"{security.public_url()}/app?redefinir={token}"}
         data = {**data, "_detail": f"{op}:{target['id']}"}
+    elif role == "admin" and action == "mail_test":
+        require(security.mail_configured(), "Configure BREVO_API_KEY e VOOK_MAIL_FROM no servidor para enviar e-mails.", 409)
+        security.queue_mail(db, user["email"], "Teste de e-mail da Vook",
+                            "Se você recebeu esta mensagem, o envio de e-mails da Vook está funcionando.\n\nVook — Sua história abre portas.", "conta")
     elif role == "admin" and action == "resolve":
         review = number(data, "review", 1)
         decision = field(data, "decision")
@@ -629,6 +639,8 @@ def public_action(db, action, data, req):
         row = db.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
         send_verification(db, uid, email)
         growth.link_user(db, uid, email)
+        gigs.notify(db, uid, "Bem-vindo(a) à Vook! " + ("Complete o cadastro da sua empresa e publique a primeira vaga, sem custo." if role == "company"
+                    else "Monte seu Vook ID para aparecer nas buscas das empresas e receber oportunidades compatíveis. É sempre gratuito."), None, "geral")
         audit(db, uid, "register", role, ip)
         return security.new_session(db, row, ip), None
     if action == "logout":
@@ -706,12 +718,24 @@ def legal_page(slug):
     path = ROOT / "docs" / "legal" / f"{slug}.md"
     if not re.fullmatch(r"[a-z-]{3,40}", slug) or not path.exists():
         return None
-    body = markdown(path.read_text(encoding="utf-8"))
+    with connect() as db:
+        info = messaging.public(db, security.public_url())
+        address = commerce.setting(db, "company_address")
+        privacy = commerce.setting(db, "privacy_email") or info["support_email"]
+    values = {"razao_social": info["legal_name"], "cnpj": info["cnpj"], "endereco": address, "email_privacidade": privacy}
+    text = path.read_text(encoding="utf-8")
+    text = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1)) or "[a preencher]", text)
+    body = markdown(text)
     links = "".join(f'<a href="/legal/{p.stem}">{p.stem.replace("-", " ").capitalize()}</a>' for p in sorted((ROOT / "docs" / "legal").glob("*.md")))
+    identity = f'{info["trade_name"]}' + (f' · {info["legal_name"]}' if info["legal_name"] else "") + (f' · CNPJ {info["cnpj"]}' if info["cnpj"] else "")
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vook · Documentos</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/landing.css"></head>
 <body class="legal"><header class="lp-top"><a class="lp-brand" href="/"><img src="/vook-logo.png" alt="Vook"></a><a class="lp-link" href="/app">Entrar</a></header>
-<main class="legal-body">{body}<nav class="legal-nav">{links}</nav></main></body></html>""".encode()
+<main class="legal-body">{body}<nav class="legal-nav">{links}</nav><p class="small">{markdown_escape(identity)}</p></main></body></html>""".encode()
+
+
+def markdown_escape(value):
+    return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 
 # ---------------------------------------------------------------- HTTP (independente de servidor)
@@ -735,7 +759,7 @@ class Request:
 def security_headers():
     headers = [("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("X-Frame-Options", "DENY"),
                ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()"),
-               ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; media-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")]
+               ("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; media-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'")]
     if security.production():
         headers.append(("Strict-Transport-Security", "max-age=31536000; includeSubDomains"))
     return headers
@@ -795,7 +819,7 @@ def handle(req):
                 return json_response(state(db, user))
         if path == "/api/prices":
             with connect() as db:
-                return json_response({"prices": commerce.public_prices(db), "pilot": PILOT,
+                return json_response({"prices": commerce.public_prices(db), "pilot": PILOT, "public": messaging.public(db, security.public_url()),
                                       "guarantee_days": commerce.setting(db, "guarantee_days"),
                                       "segments": [r[0] for r in db.execute("SELECT label FROM catalog WHERE kind='segment' ORDER BY label")]})
         if path == "/api/founder":
@@ -865,10 +889,8 @@ def handle(req):
                 require(user, "Entre para continuar.", 401)
                 user["_token"], user["_ip"] = req.token, req.ip
                 extra = mutate(db, user, action, data)
-        if security.smtp_configured():
+        if security.mail_configured():
             threading.Thread(target=security.flush_mail, args=(connect,), daemon=True).start()
-        if action == "g_scan" and scan_ai.enabled():
-            threading.Thread(target=scan_ai.process_pending, args=(connect,), daemon=True).start()
         return json_response({"ok": True, **(extra or {})}, session=session)
     except Invalid as error:
         return json_response({"error": str(error), **error.extra}, error.status)
@@ -944,7 +966,6 @@ def start_background():
             try:
                 maintenance()
                 security.flush_mail(connect)
-                scan_ai.process_pending(connect)
             except Exception as exc:  # noqa: BLE001
                 security.log("maintenance_error", error=repr(exc))
             time.sleep(int(os.environ.get("VOOK_MAINTENANCE_SECONDS", "600")))

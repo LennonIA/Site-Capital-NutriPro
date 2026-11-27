@@ -53,11 +53,15 @@ function gigProfile() {
     card('<h3>Calendário de disponibilidade</h3><p>Cadastre períodos completos em que você pode trabalhar.</p>'+
       model.calendar.map(slot=>checks(mark(when(slot.starts)+" → "+when(slot.ends)),clicked("g_slot_remove",slot.id,"Remover horário"))).join("")+
       form("g_slot",dates(),"Adicionar horário"))+
-    card('<h3>Vook Scan</h3><p>Envie evidências para revisão privada. Use material fictício nesta versão e oculte dados excedentes.</p>'+
+    card('<h3>Vook Scan</h3><p>Tire uma foto do documento ou escolha um arquivo. A leitura acontece <strong>no seu aparelho</strong>, sem custo e sem enviar a imagem a terceiros. Você confere os dados antes de enviar. Use material fictício nesta versão e oculte dados excedentes.</p>'+
       form("g_scan",fields(select("category","Tipo de evidência",model.evidence_types),input("title","Nome da evidência"))+
-        '<label>Arquivo PDF, PNG ou JPG de até 1 MB<input name="upload" type="file" accept="application/pdf,image/png,image/jpeg" required></label>'+
-        check("ack","Confirmei que os dados excedentes estão ocultos"),"Enviar evidência")+
-      '<p class="muted">Níveis: autodeclarada (o que você escreve no perfil) → documento apresentado → documento analisado → experiência confirmada → autenticidade verificada na fonte. Ler um documento não é o mesmo que verificar sua autenticidade. A análise atual é manual, feita pela equipe Vook.</p>'+
+        '<div class="fields"><label>Fotografar documento<input name="camera" type="file" accept="image/*" capture="environment"></label>'+
+        '<label>Ou escolher arquivo (PDF, PNG ou JPG)<input name="upload" type="file" accept="application/pdf,image/png,image/jpeg"></label></div>'+
+        '<div class="scan-read"><button type="button" class="secondary" data-scan-read>Ler dados do documento</button><span class="muted" data-scan-status role="status" aria-live="polite">A leitura funciona com fotos nítidas. PDF e fotos com escrita à mão podem exigir que você preencha os campos.</span></div>'+
+        '<div class="fields">'+input("funcao","Função","","text",false)+input("empresa","Empresa","","text",false)+input("periodo","Período (ex.: 03/2021 a 08/2023)","","text",false)+'</div>'+
+        '<input type="hidden" name="ocr" value="0">'+
+        check("ack","Confirmei que os dados excedentes estão ocultos e que os dados acima conferem com o documento"),"Enviar evidência")+
+      '<p class="muted">Níveis: autodeclarada (o que você escreve no perfil) → documento apresentado → documento analisado → experiência confirmada → autenticidade verificada na fonte. Ler um documento não é o mesmo que verificar sua autenticidade. A análise final é manual, feita pela equipe Vook.</p>'+
       e.map(doc=>'<div class="evidence">'+checks(mark(doc.category),'<a href="/api/evidence/'+doc.id+'">'+esc(doc.title)+'</a>',
         mark(docStatus[doc.status],doc.status==="approved"?"good":""),doc.status==="approved"?mark(model.evidence_levels[doc.level]||doc.level,"good"):"",doc.reason?mark(doc.reason):"",clicked("g_scan_remove",doc.id,"Excluir evidência"))+
         extractedBlock(doc)+'</div>').join(""))+
@@ -130,10 +134,10 @@ function teamOptions(worker) {
     clicked("g_member",team.id+":"+worker.user_id,(team.members.includes(worker.user_id)?"Remover de ":"Adicionar a ")+esc(team.name))).join("")):"";
 }
 function extractedBlock(doc){
-  if(doc.status!=="approved"||!doc.extracted) return "";
+  if(doc.status==="rejected"||!doc.extracted) return "";
   const x=JSON.parse(doc.extracted), names={funcao:"Função",empresa:"Empresa",periodo:"Período"};
   return '<div class="extracted"><p><strong>Dados extraídos ('+esc(doc.extracted_by)+')</strong></p>'+Object.entries(x).map(([k,v])=>'<p>'+names[k]+': '+esc(v)+'</p>').join("")+
-    (doc.worker_confirmed===0?'<div class="line">'+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","1"),"Confirmar dados")+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","0"),"Há um erro")+'</div>':
+    (doc.status==="pending"?'<p>Aguardando a análise da equipe Vook.</p>':doc.worker_confirmed===0?'<div class="line">'+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","1"),"Confirmar dados")+form("g_scan_confirm",hidden("id",doc.id)+hidden("confirm","0"),"Há um erro")+'</div>':
      '<p>'+(doc.worker_confirmed===1?"Você confirmou estes dados.":"Você apontou divergência; a equipe Vook vai revisar.")+'</p>')+'</div>';
 }
 async function readText(file){
@@ -154,16 +158,43 @@ async function gigPayload(action, data, payload) {
   if(action==="g_profile") for(const key of ["freelance","service","immediate","radar"]) payload[key]=data.has(key);
   if(action==="g_badge") payload.enabled=data.has("enabled");
   if(action==="g_scan"){
-    const file=data.get("upload");
-    if(!file || file.size>1024*1024) throw new Error("Use um PDF, PNG ou JPG de até 1 MB.");
+    const file=(data.get("camera")&&data.get("camera").size?data.get("camera"):null)||(data.get("upload")&&data.get("upload").size?data.get("upload"):null);
+    if(!file) throw new Error("Fotografe o documento ou escolha um arquivo.");
+    let blob=file;
+    if(file.type.startsWith("image/")&&window.VookScan) blob=(await VookScan.prepare(file)).blob;
+    if(blob.size>1024*1024) throw new Error("Use um PDF, PNG ou JPG de até 1 MB.");
     payload.file=await new Promise((resolve,reject)=>{
       const reader=new FileReader();
       reader.onload=()=>resolve(String(reader.result).split(",")[1]);
       reader.onerror=()=>reject(new Error("Não foi possível ler o arquivo."));
-      reader.readAsDataURL(file);
+      reader.readAsDataURL(blob);
     });
-    payload.mime=file.type;
+    payload.mime=blob.type;
     payload.ack=data.has("ack");
-    delete payload.upload;
+    payload.ocr=data.get("ocr")==="1";
+    delete payload.upload;delete payload.camera;
   }
+
 }
+
+document.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-scan-read]"); if(!button) return;
+  const form=button.closest("form"), status=form.querySelector("[data-scan-status]");
+  const picked=[form.elements.camera,form.elements.upload].map(i=>i.files[0]).find(Boolean);
+  if(!picked){status.textContent="Fotografe ou escolha o documento primeiro.";return;}
+  if(!picked.type.startsWith("image/")){status.textContent="A leitura automática funciona com fotos (PNG ou JPG). Para PDF, preencha os campos abaixo.";return;}
+  button.disabled=true;
+  try{
+    status.textContent="Preparando a imagem...";
+    const prepared=await VookScan.prepare(picked);
+    const labels={"loading tesseract core":"Carregando o leitor","initializing tesseract":"Iniciando","loading language traineddata":"Carregando o idioma","initializing api":"Iniciando","recognizing text":"Lendo o documento"};
+    const text=await VookScan.recognize(prepared.ocr,(s,p)=>{status.textContent=(labels[s]||"Processando")+(p?" · "+Math.round(p*100)+"%":"...");});
+    const catalog=[...(model.catalog||[]).filter(i=>i.kind==="role").map(i=>[i.label,i.label]),...(model.profession_aliases||[]).map(a=>[a.alias,a.label])];
+    const found=VookScan.parse(text,catalog);
+    for(const key of ["funcao","empresa","periodo"]) if(found[key]) form.elements[key].value=found[key];
+    form.elements.ocr.value="1";
+    const count=["funcao","empresa","periodo"].filter(k=>found[k]).length;
+    status.textContent=count?"Lemos "+count+" de 3 campos. Confira e corrija antes de enviar. Isto é uma leitura automática, não uma verificação do documento.":"Não conseguimos ler dados nesta foto. Tente com mais luz e o documento reto, ou preencha os campos.";
+  }catch(error){status.textContent=error.message||"Não foi possível ler o documento. Preencha os campos manualmente.";}
+  finally{button.disabled=false;}
+});

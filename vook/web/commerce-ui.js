@@ -128,7 +128,7 @@ function adminFinance(){
 }
 function adminPricing(){
   const f=model.finance;
-  const labels={guarantee_days:"Prazo da garantia (dias)",guarantee_replacements:"Reposições por contratação",guarantee_on_courtesy:"Garantia em cortesias (0/1)",gig_free_cancel_hours:"Cancelamento gratuito até (horas antes)",invoice_due_days:"Vencimento das cobranças (dias)",subscription_days:"Período da assinatura (dias)",pix_key:"Chave Pix",pix_holder:"Titular da chave Pix",payment_instructions:"Instruções de pagamento",commercial_terms_version:"Versão das condições comerciais (alterar exige novo aceite)",billing_provider:"Provedor de cobrança"};
+  const labels={guarantee_days:"Prazo da garantia (dias)",guarantee_replacements:"Reposições por contratação",guarantee_on_courtesy:"Garantia em cortesias (0/1)",gig_free_cancel_hours:"Cancelamento gratuito até (horas antes)",invoice_due_days:"Vencimento das cobranças (dias)",subscription_days:"Período da assinatura (dias)",pix_key:"Chave Pix",pix_holder:"Titular da chave Pix",payment_instructions:"Instruções de pagamento",commercial_terms_version:"Versão das condições comerciais (alterar exige novo aceite)",billing_provider:"Provedor de cobrança",company_trade_name:"Nome fantasia",company_legal_name:"Razão social (como consta no CNPJ)",company_cnpj:"CNPJ",company_address:"Endereço da sede",privacy_email:"E-mail de privacidade (LGPD)",support_email:"E-mail de atendimento",support_whatsapp:"WhatsApp da Vook (DDD + número)"};
   return heading("Tabela de preços")+'<p class="muted">Cada alteração cria uma nova vigência. Contratações já registradas mantêm o valor original.</p>'+
     grid(f.prices.map(p=>card('<h3>'+esc(p.label)+'</h3><p>'+(p.max_qty===null?p.min_qty+' ou mais':p.min_qty===p.max_qty?p.min_qty+' unidade':p.min_qty+' a '+p.max_qty)+'</p><div class="price">'+brl(p.unit_cents)+'</div>'+(p.note?'<p>'+esc(p.note)+'</p>':'')+
       detail("Nova vigência",form("c_price",hidden("product",p.product)+hidden("min_qty",p.min_qty)+hidden("max_qty",p.max_qty??"")+fields(input("unit","Novo valor (R$)",(p.unit_cents/100).toFixed(2).replace(".",",")),
@@ -164,7 +164,7 @@ function adminLeads(){
     card(detail("Cadastrar contato manualmente",form("l_create",fields(select("kind","Tipo",[["company","Empresa"],["worker","Profissional"]]),input("name","Nome"),input("company","Empresa","","text",false),input("phone","WhatsApp","","text",false),input("email","E-mail","","email",false),input("city","Cidade"),input("segment","Segmento","","text",false)),"Cadastrar")))+'</div>'+
     grid(items.length?items.map(i=>card('<div class="line between"><h3>'+esc(i.kind==="company"?i.company||i.name:i.name)+'</h3>'+mark(label[i.status],i.founder?"good":"")+'</div>'+
       '<p>'+(i.kind==="company"?'Empresa · '+esc(i.name)+(i.segment?' · '+esc(i.segment):''):'Profissional'+(i.roles?' · '+esc(i.roles):''))+' · '+esc(i.city)+'</p>'+
-      '<p>'+wa(i.phone)+(i.email?' · '+esc(i.email):'')+'</p>'+
+      '<p>'+wa(i.phone)+(i.email?' · '+esc(i.email):'')+'</p>'+waPanel(i)+
       (i.kind==="company"?'<p>Contratações em 90 dias: '+i.hires_90d+(i.modalities?' · '+esc(i.modalities):'')+'</p>':'')+(i.needs?'<p>'+esc(i.needs)+'</p>':'')+
       '<p class="muted">Origem: '+esc(i.source||"—")+' · desde '+day(i.created)+(i.user_id?' · conta vinculada':'')+'</p>'+
       detail("Atualizar status",form("l_status",hidden("id",i.id)+select("status","Status",L.statuses.map(s=>[s,label[s]]),i.status)+check("founder","Empresa fundadora",!!i.founder),"Salvar"))+
@@ -172,7 +172,7 @@ function adminLeads(){
       (i.user_id?"":detail("Vincular a uma conta",form("l_link",hidden("id",i.id)+input("email","E-mail da conta",i.email,"email"),"Vincular")))+
       (i.kind==="company"&&i.user_id?detail("Liberar benefício promocional",form("l_grant",hidden("id",i.id)+fields(select("product","Produto",Object.entries(model.finance.products)),input("quantity","Créditos","1","number"),input("days","Validade (dias)","90","number"))+input("note","Observação","","text",false),"Liberar créditos")):"")+
       (i.events.length?detail("Histórico ("+i.events.length+")",i.events.map(e=>'<p>'+day(e.created)+' · <strong>'+esc(e.kind)+'</strong> · '+esc(e.body)+(e.at?' · '+new Date(e.at*1000).toLocaleString("pt-BR"):'')+'</p>').join("")):"")
-    )):[empty("Nenhum pré-cadastro ainda. Divulgue a página inicial.")]);
+    )):[empty("Nenhum pré-cadastro ainda. Divulgue a página inicial.")])+templateEditor();
 }
 async function loadFounder(){
   try{founderData=await api("founder?"+founderQuery);}catch(e){founderData={error:e.message};}
@@ -195,7 +195,7 @@ function adminAccounts(){
   return heading("Contas")+(lastResult?.link?card('<h3>Link de redefinição gerado</h3><p>Envie somente ao titular da conta, por canal seguro. Vale por 24 horas.</p><p class="mono">'+esc(lastResult.link)+'</p>'):"")+
     card('<div class="table">'+model.accounts.map(a=>'<div class="row"><span><strong>'+esc(a.name)+'</strong> · '+esc(a.email)+'<br><small>'+esc(roles[a.role])+' · desde '+day(a.created)+(a.email_verified?' · e-mail confirmado':' · e-mail não confirmado')+(a.totp_enabled?' · 2 etapas':'')+'</small></span><span class="line">'+
       (a.id===model.user.id?mark("Você"):clicked("admin_user",a.id+":"+(a.active?"deactivate":"activate"),a.active?"Desativar":"Reativar")+(a.role!=="admin"?clicked("admin_user",a.id+":reset_link","Gerar link de senha"):"")+(a.email_verified?"":clicked("admin_user",a.id+":verify_email","Marcar e-mail confirmado")))+'</span></div>').join("")+'</div>')+
-    heading("E-mails transacionais")+'<p class="muted">'+(model.mail?'Envio por SMTP configurado.':'SMTP não configurado: os e-mails ficam na fila e não são enviados. Configure VOOK_SMTP_* para ativar.')+'</p>'+
+    heading("E-mails transacionais")+'<p class="muted">'+(model.mail?'Envio ativo via '+(model.mail==="brevo"?"Brevo (API)":"SMTP")+'. <button class="secondary" data-action="mail_test" data-id="0">Enviar e-mail de teste para mim</button>':'Envio não configurado: os e-mails ficam na fila. No servidor, defina BREVO_API_KEY e VOOK_MAIL_FROM.')+'</p>'+
     card(model.outbox.length?'<div class="table">'+model.outbox.map(o=>'<div class="row"><span>'+esc(o.subject)+'<br><small>'+esc(o.recipient)+' · '+day(o.created)+'</small></span>'+mark(o.status,o.status==="sent"?"good":"")+'</div>').join("")+'</div>':'<p>Nenhum e-mail.</p>')+
     heading("Segurança da sua conta")+card(model.mfa_enabled?'<p>Verificação em duas etapas ativa.</p>':mfaBox())+card(passwordForm());
 }
@@ -232,3 +232,54 @@ function commercePayload(action,data,payload){
   if(action==="g_scan_review") payload.source_checked=data.has("source_checked");
   if(action==="g_scan_confirm") payload.confirm=data.get("confirm")==="1";
 }
+
+/* ---------- WhatsApp (click-to-chat): envio sempre manual, uma pessoa por vez ---------- */
+const waNumber = phone => { const d=String(phone||"").replace(/\D/g,""); return d.length>=12?d:(d?"55"+d:""); };
+const waUrl = (phone,text) => "https://wa.me/"+waNumber(phone)+"?text="+encodeURIComponent(text);
+function waFill(body,lead){
+  const link=location.origin+"/?utm_source=whatsapp&utm_medium=convite&utm_campaign="+(lead.kind==="company"?"empresas":"profissionais");
+  const first=(lead.name||"").split(" ")[0]||"tudo bem";
+  return body.replaceAll("{nome}",first).replaceAll("{empresa}",lead.company||"sua empresa").replaceAll("{funcao}",(lead.roles||"sua área").split(",")[0].trim()).replaceAll("{link}",link);
+}
+function waTemplatesFor(lead){return (model.templates||[]).filter(t=>t.key!=="suporte"&&t.key!=="indicacao"&&(t.audience==="geral"||t.audience===lead.kind));}
+function waPanel(lead){
+  if(!lead.phone) return "";
+  const list=waTemplatesFor(lead); if(!list.length) return "";
+  const first=list[0];
+  return detail("Enviar mensagem no WhatsApp",'<div class="wa-box" data-wa-lead="'+lead.id+'">'+
+    '<label>Modelo<select data-wa-select>'+list.map(t=>'<option value="'+esc(t.key)+'">'+esc(t.title)+'</option>').join("")+'</select></label>'+
+    '<label>Mensagem (você pode editar antes de enviar)<textarea data-wa-text rows="6">'+esc(waFill(first.body,lead))+'</textarea></label>'+
+    '<div class="line"><button type="button" class="primary" data-wa-open>Abrir no WhatsApp</button><button type="button" class="secondary" data-wa-copy>Copiar mensagem</button></div>'+
+    '<p class="muted">O WhatsApp abre com o texto pronto e você toca em enviar. Nada é enviado automaticamente. Só envie para quem pediu contato ou fez o pré-cadastro e respeite quem pedir para parar.</p></div>');
+}
+function templateEditor(){
+  const names={company:"Empresas",worker:"Profissionais",geral:"Gerais"};
+  return heading("Modelos de mensagem")+'<p class="muted">Variáveis: {nome} {empresa} {funcao} {link}. Alterações valem para os próximos envios.</p>'+
+    grid((model.templates||[]).map(t=>card('<span class="eyebrow-dark">'+names[t.audience]+'</span>'+
+      detail(t.title,form("w_template",hidden("key",t.key)+input("title","Título",t.title)+area("body","Texto",t.body),"Salvar modelo")))));
+}
+function waFab(){
+  const p=model.public||{}; if(!p.whatsapp) return "";
+  return '<a class="wa-fab" href="'+esc(waUrl(p.whatsapp,p.support_text||""))+'" target="_blank" rel="noopener" aria-label="Falar com a Vook no WhatsApp">'+
+    '<svg viewBox="0 0 32 32" width="24" height="24" aria-hidden="true"><path fill="#39FF88" d="M16 4C9.4 4 4 8.9 4 15c0 2.4.8 4.6 2.2 6.4L4.8 27l5.8-1.7c1.6.8 3.4 1.2 5.4 1.2 6.6 0 12-4.9 12-11S22.6 4 16 4z"/></svg>'+
+    '<span>Falar com a Vook</span></a>';
+}
+function shareCard(){
+  const p=model.public||{};
+  return card('<h3>Indique a Vook</h3><p>Conhece alguém que contrata ou procura trabalho? Mande o convite pelo WhatsApp, é só tocar em enviar.</p>'+
+    '<div><a class="btn-link" href="'+esc("https://wa.me/?text="+encodeURIComponent(p.share_text||""))+'" target="_blank" rel="noopener">Compartilhar no WhatsApp</a></div>');
+}
+document.addEventListener("change",event=>{
+  const select=event.target.closest("[data-wa-select]"); if(!select) return;
+  const box=select.closest(".wa-box"), lead=(model.leads?.items||[]).find(l=>String(l.id)===box.dataset.waLead);
+  const tpl=(model.templates||[]).find(t=>t.key===select.value);
+  if(lead&&tpl) box.querySelector("[data-wa-text]").value=waFill(tpl.body,lead);
+});
+document.addEventListener("click",async event=>{
+  const open=event.target.closest("[data-wa-open]"), copy=event.target.closest("[data-wa-copy]"); if(!open&&!copy) return;
+  const box=(open||copy).closest(".wa-box"), lead=(model.leads?.items||[]).find(l=>String(l.id)===box.dataset.waLead);
+  const text=box.querySelector("[data-wa-text]").value;
+  if(copy){try{await navigator.clipboard.writeText(text);flash("Mensagem copiada.",true);}catch{flash("Não foi possível copiar. Selecione o texto e copie manualmente.");}return;}
+  window.open(waUrl(lead.phone,text),"_blank","noopener");
+  try{await api("w_log",{id:lead.id,title:box.querySelector("[data-wa-select]").selectedOptions[0].textContent});await refresh();}catch{}
+});

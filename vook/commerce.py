@@ -38,6 +38,13 @@ DEFAULT_SETTINGS = {
     "pix_holder": "",
     "payment_instructions": "Pagamento por Pix ou transferência. Envie o comprovante para a equipe Vook informando o número da cobrança.",
     "billing_provider": "manual",
+    "company_trade_name": "Vook",
+    "company_legal_name": "",
+    "company_cnpj": "45.544.215/0001-01",
+    "company_address": "",
+    "privacy_email": "",
+    "support_email": "",
+    "support_whatsapp": "",
 }
 
 # Hipóteses comerciais de lançamento (editáveis pela administração; aqui apenas como carga inicial).
@@ -557,6 +564,14 @@ def mutate(db, user, action, data, field, number, require, notify):
         if key in ("guarantee_days", "guarantee_replacements", "gig_free_cancel_hours", "invoice_due_days", "subscription_days", "guarantee_on_courtesy"):
             require(value.isdigit() and int(value) <= 3650, "Informe um número inteiro.", 400)
         require(key != "billing_provider" or value == "manual", "Cobrança automática exige aprovação e integração com provedor.", 400)
+        if key == "company_cnpj" and value:
+            require(valid_cnpj(value), "CNPJ inválido.", 400)
+        if key == "support_whatsapp" and value:
+            digits = "".join(ch for ch in value if ch.isdigit())
+            require(10 <= len(digits) <= 13, "WhatsApp inválido. Use DDD + número.", 400)
+            value = digits
+        if key in ("support_email", "privacy_email") and value:
+            require(value.count("@") == 1 and "." in value.split("@")[1], "E-mail inválido.", 400)
         set_setting(db, key, value, uid)
     elif admin and action == "c_agreement_create":
         target = number(data, "company", 1)
@@ -652,6 +667,17 @@ def coupon_for(db, code, company, product, require):
 def use_coupon(db, code, company, agreement):
     db.execute("INSERT INTO coupon_use VALUES (?,?,unixepoch(),?)", (code, company, agreement))
     db.execute("UPDATE coupon SET uses=uses+1 WHERE code=?", (code,))
+
+
+def valid_cnpj(value):
+    d = [int(ch) for ch in value if ch.isdigit()]
+    if len(d) != 14 or len(set(d)) == 1:
+        return False
+    def dv(nums, weights):
+        r = sum(a * b for a, b in zip(nums, weights)) % 11
+        return 0 if r < 2 else 11 - r
+    w1 = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    return dv(d[:12], w1) == d[12] and dv(d[:13], [6] + w1) == d[13]
 
 
 def today_iso():

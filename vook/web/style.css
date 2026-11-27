@@ -103,3 +103,18 @@ body{background:radial-gradient(ellipse at 95% 0,#DDF5E9 0,transparent 45%),#EAF
 
 [hidden]{display:none!important}
 main>h2,main>.stack>h2{margin-top:28px;margin-bottom:4px}
+
+.wa-fab{position:fixed;right:16px;bottom:16px;z-index:8;display:inline-flex;align-items:center;gap:9px;background:#10243A;color:#fff;border-radius:999px;padding:12px 18px;min-height:48px;font-weight:750;text-decoration:none;box-shadow:0 8px 28px #10243a55;border:2px solid #39FF88}
+.wa-fab:hover{transform:translateY(-1px)}
+.wa-fab:focus-visible{outline:3px solid #39FF88;outline-offset:3px}
+.wa-box{display:grid;gap:10px}
+.wa-box textarea{min-height:130px}
+a.btn-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:12px;background:#10243A;color:#fff;font-weight:720;text-decoration:none}
+.card a.btn-link{color:#fff}
+@media(max-width:620px){.wa-fab span{display:none}.wa-fab{padding:12px;width:52px;height:52px;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.wa-fab:hover{transform:none}}
+
+.scan-read{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.scan-read .muted{flex:1;min-width:200px}
+
+body:has(.wa-fab) main{padding-bottom:96px}

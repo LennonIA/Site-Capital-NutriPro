@@ -183,7 +183,7 @@ function profile() {
     card('<h3>Histórico de contratações</h3>'+(history.length?history.map(item=>'<p>'+esc(item.title)+' · '+esc(company?item.worker:item.company)+(item.gig?' · '+esc(modes[item.gig.mode]):'')+'</p>').join(""):'<p>Nenhuma contratação registrada.</p>'))+
     card('<h3>Reputação</h3><div>'+reputation(model.reputation)+'</div><p>A média aparece a partir de três avaliadores diferentes.</p>'+
       model.reputation.received.map(review=>'<p><strong class="stars">'+("★".repeat(review.stars))+'</strong> '+esc(review.praise.split(",").join(" · "))+'</p>'+
-        detail("Contestar avaliação",form("dispute",hidden("review",review.id)+area("reason","Motivo"),"Enviar contestação"))).join(""))+card(detail("Sugerir profissão",form("profession_suggest",input("label","Nova profissão"),"Enviar sugestão")))+(company?"":gigProfile())+card(detail("Conta e segurança",passwordForm()+'<p class="muted">Para exportar ou excluir seus dados, escreva para a equipe Vook (LGPD, art. 18).</p>'))+'</div>';
+        detail("Contestar avaliação",form("dispute",hidden("review",review.id)+area("reason","Motivo"),"Enviar contestação"))).join(""))+card(detail("Sugerir profissão",form("profession_suggest",input("label","Nova profissão"),"Enviar sugestão")))+(company?"":gigProfile())+shareCard()+card(detail("Conta e segurança",passwordForm()+'<p class="muted">Para exportar ou excluir seus dados, escreva para a equipe Vook (LGPD, art. 18).</p>'))+'</div>';
 }
 function plans(admin=false) {
   return heading("Planos empresariais")+grid(model.plans.map(plan=>card('<h3>'+esc(plan.name)+'</h3><div class="price">'+money.format(plan.price)+'</div><p>'+esc(plan.terms)+'</p>'+
@@ -222,7 +222,7 @@ function render() {
     (model.demo?'<div class="demo">Demonstração com dados fictícios. Use informações de teste.</div>':"")+verify+
     (tabs&&!model.mfa_pending?'<nav aria-label="Navegação principal"><div class="tabs">'+Object.entries(tabs).map(([key,label])=>
       '<button data-page="'+key+'" class="'+(key===page?"active":"")+'" '+(key===page?'aria-current="page"':"")+'>'+label+'</button>').join("")+'</div></nav>':"")+
-    '<main>'+(user&&user.role!=="admin"&&["home","talent"].includes(page)?catalogMode():"")+(user?(model.mfa_pending?mfaGate():user.role==="admin"?admin():(pages[page]||jobs)()):login())+'</main>';
+    '<main>'+(user&&user.role!=="admin"&&["home","talent"].includes(page)?catalogMode():"")+(user?(model.mfa_pending?mfaGate():user.role==="admin"?admin():(pages[page]||jobs)()):login())+'</main>'+waFab();
 }
 async function act(action,data) {
   let result;
@@ -252,7 +252,7 @@ app.addEventListener("click",async event=>{
   const payloads={g_follow:{id},g_scan_remove:{id},g_slot_remove:{id},g_member:{team:id,worker:extra},demo:{email:id+"@vook.test",password:"Vook-demo-2026"},apply:{job:id},
     invite:{job:id,worker:extra},close_job:{job:id},favorite:{worker:id},verify:{company:id},resolve:{review:id,decision:extra},
     start:{process:id},block:{process:id},c_renew:{id},c_agreement_cancel:{id},c_coupon_toggle:{code:id},admin_user:{user:id,op:extra},
-    c_invoice:{},mfa_setup:{},verify_resend:{},g_read:{}};
+    c_invoice:{},mfa_setup:{},mail_test:{},verify_resend:{},g_read:{}};
   target.disabled=true;
   try{await act(action==="demo"?"login":action,payloads[action]??{});}
   catch(error){flash(error.message);target.disabled=false;}

@@ -36,8 +36,7 @@ pré-cadastro com consentimento LGPD, captura de origem (UTM), proteção contra
 vínculo com conta, liberação de créditos promocionais, conversão); Painel do fundador com filtros por período, cidade, empresa, setor, profissão e modalidade;
 9 minutas jurídicas em `/legal`.
 
-**Fase 5 — Integrações avançadas (preparadas, não ativas):** Vook Scan com níveis de comprovação e adaptador de IA (Claude Opus 5.5, saída estruturada, fallback
-automático em caso de recusa) que apenas sugere dados; e-mail transacional por SMTP com preferências; importação oficial da CBO.
+**Fase 5 — Integrações:** Vook Scan com níveis de comprovação e leitura no aparelho (sem API paga); e-mail transacional pela Brevo (API HTTPS) ou SMTP, com preferências; WhatsApp por links `wa.me` com modelos editáveis; importação oficial da CBO.
 
 ## 3. Resultado dos testes (executados nesta entrega)
 
@@ -46,8 +45,9 @@ automático em caso de recusa) que apenas sugere dados; e-mail transacional por 
 | `test_flow.py` (Empregos, HTTP) | aprovado |
 | `test_flow.py --gigs` (Freelance/Serviços, HTTP) | aprovado |
 | `test_premium.py` (catálogo) | aprovado — 481 profissões |
-| `test_commercial.py` | **47/47 verificações aprovadas** |
-| `test_flow.py --browser` (Chromium real, desktop + celular) | aprovado — inclui contratação com aceite de preço, fatura, pagamento Pix manual, Garantia, áudio e pré-cadastro mobile |
+| `test_commercial.py` | **51/51 verificações aprovadas** |
+| `test_scan_parser.js` | 8/8 (extrator de função, empresa e período; não extrai CPF/salário) |
+| `test_flow.py --browser` (Chromium real, desktop + celular) | aprovado — inclui contratação com aceite de preço, fatura, pagamento Pix manual, Garantia, áudio, pré-cadastro mobile, WhatsApp (botão, modelos, registro) e **foto → OCR no aparelho → 3/3 campos → envio** |
 | `test_contrast.js` (WCAG 2.2 AA) | **0 falhas em 52 telas** (desktop e 390 px); controle negativo confirmou que a auditoria detecta falhas |
 | Responsividade | sem rolagem horizontal em todas as abas dos 3 perfis (1280 px e 390 px) e na landing (360 px) |
 | Modo produção com gunicorn | `/healthz` ok, HSTS, cookie `Secure`, login demo recusado, backup automático criado |
@@ -58,15 +58,15 @@ contratação; cobrança; pagamento; solicitação e utilização de garantia; f
 persistência; responsividade; Vook Elevate; backup e restauração — todos com teste automatizado. Falhas testadas: permissões, duplicidades (fatura, pagamento,
 cupom, garantia, pré-cadastro), cancelamentos (antes do início, tardio, pelo profissional), cobrança indevida (preço retroativo, excedente de pagamento).
 
-**Não testado:** áudio audível em aparelhos reais (testado reprodução no navegador), leitores de tela, envio SMTP real, chamada real à API de IA, deploy em Railway/Render.
+**Não testado:** áudio audível em aparelhos reais (testado reprodução no navegador), leitores de tela, envio real pela Brevo, OCR com fotos reais de celular e de carteira de trabalho física (testado com documento impresso sintético), abertura real do WhatsApp (testado o link gerado), deploy em Railway/Render.
 
 ## 4. Pendências e riscos
 
 1. **Revisão jurídica** das minutas (razão social, CNPJ, DPO, foro, nota fiscal, multa/juros, enquadramento freelance por setor, base legal do Scan).
-2. **SMTP**: sem ele, confirmação de e-mail e recuperação de senha dependem do administrador (“Gerar link de senha”).
+2. **E-mail (Brevo)**: implementado e testado contra um servidor simulado; o primeiro envio real depende da sua chave de API e do remetente verificado. Sem isso, a recuperação de senha depende do administrador (“Gerar link de senha”).
 3. **PostgreSQL**: necessário apenas para múltiplas instâncias; exige portar SQL específico do SQLite (`unixepoch`, `INSERT OR IGNORE`).
 4. **Cobrança automática** (Asaas/Mercado Pago): pendente da sua aprovação; o campo `billing_provider` só aceita `manual`.
-5. **Arquivos do Vook Scan** ficam no banco (até 1 MB, acesso restrito e auditado), sem antivírus externo nem criptografia própria — usar com volume real moderado.
+5. **Vook Scan**: leitura gratuita no aparelho; escrita à mão e PDF exigem preenchimento manual. **Arquivos** ficam no banco (até 1 MB, acesso restrito e auditado), sem antivírus externo nem criptografia própria — usar com volume real moderado.
 6. **Backup externo** (fora do servidor) ainda não automatizado.
 7. **Selos e reputação** dependem de volume; no piloto quase ninguém terá média (exige 3 avaliadores).
 8. WhatsApp Business oficial, push e mapas: não implementados.
@@ -78,8 +78,9 @@ cupom, garantia, pré-cadastro), cancelamentos (antes do início, tardio, pelo p
 - [ ] Gerar domínio e/ou apontar domínio próprio; conferir `https://.../healthz`
 - [ ] Entrar como administrador, ativar verificação em duas etapas, trocar a senha inicial
 - [ ] Preencher chave Pix e instruções em *Preços e regras*; revisar valores e prazos
-- [ ] Configurar SMTP (Brevo/Resend) e testar “Esqueci minha senha”
-- [ ] Preencher `[RAZÃO SOCIAL]`, CNPJ, e-mail de privacidade e DPO nas minutas (`docs/legal`) e enviar para revisão jurídica
+- [ ] Brevo: criar conta, verificar remetente, gerar chave de API, definir `BREVO_API_KEY` e `VOOK_MAIL_FROM`; testar em Contas › Enviar e-mail de teste
+- [ ] Em Preços e regras: razão social (como no CNPJ 45.544.215/0001-01), WhatsApp da Vook, e-mail de atendimento e de privacidade, endereço
+- [ ] Conferir as minutas (`/legal/...`, já puxam razão social/CNPJ das configurações), definir o encarregado (DPO) e enviar para revisão jurídica
 - [ ] Criar cupom `FUNDADORA` (ex.: 1 contratação cortesia) para as primeiras empresas
 - [ ] Teste real: criar 1 empresa e 1 profissional verdadeiros, publicar vaga, contratar, confirmar início, gerar fatura, registrar Pix
 - [ ] Configurar UptimeRobot no `/healthz` e baixar o primeiro backup para fora do servidor

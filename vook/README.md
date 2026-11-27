@@ -18,7 +18,7 @@ Requer Python 3.11+. Nenhuma dependência externa.
 VOOK_DEMO=1 VOOK_DB=vook-demo.sqlite python app.py
 ```
 
-Windows: execute `INICIAR-VOOK.bat`. Abra http://127.0.0.1:8000 (landing) e http://127.0.0.1:8000/app (app).
+Windows: instale o Python (python.org, marcando “Add to PATH”), dê dois cliques em `INICIAR-VOOK.bat`. O navegador abre em http://127.0.0.1:8000 (página inicial); o app fica em `/app`.
 No modo demonstração aparecem botões de acesso às contas fictícias (Empresa, Profissional, Administração · senha `Vook-demo-2026`).
 Links de e-mail (confirmação, redefinição de senha) aparecem no terminal enquanto não houver SMTP.
 
@@ -47,10 +47,10 @@ são versionadas; a migração para PostgreSQL é o passo seguinte quando houver
 2. *New Project → Deploy from GitHub repo* → este repositório. Em *Settings → Root Directory* informe `vook`.
 3. *Add Volume* → mount path `/data`.
 4. Em *Variables*, defina: `VOOK_ENV=production`, `VOOK_PUBLIC_URL=https://seu-dominio`, `VOOK_ADMIN_EMAIL`, `VOOK_ADMIN_PASSWORD` (12+ caracteres),
-   e opcionalmente SMTP (`VOOK_SMTP_HOST`, `VOOK_SMTP_USER`, `VOOK_SMTP_PASSWORD`, `VOOK_MAIL_FROM`). O Dockerfile já define `VOOK_DB=/data/vook.sqlite` e backups em `/data/backups`.
+   `BREVO_API_KEY` e `VOOK_MAIL_FROM` (ver seção “E-mail com a Brevo”). O Dockerfile já define `VOOK_DB=/data/vook.sqlite` e backups em `/data/backups`.
 5. *Settings → Networking → Generate Domain* (ou conecte seu domínio `.com.br`).
 6. Acesse `/app`, entre com o e-mail do administrador e **ative a verificação em duas etapas** (obrigatória). Depois troque a senha inicial.
-7. Em *Preços e regras*, cadastre a **chave Pix** e as instruções de pagamento.
+7. Em *Preços e regras*, cadastre a **chave Pix**, a **razão social**, o **WhatsApp da Vook** e o e-mail de privacidade.
 
 ### Render (alternativa)
 `render.yaml` já está pronto (Blueprint com disco persistente em `/data`; ajuste `rootDir`). Disco persistente exige instância paga (Starter).
@@ -67,6 +67,33 @@ Pasta `migrations/`, aplicadas uma vez cada, de forma atômica, na inicializaç�
 ### Monitoramento e logs
 Logs estruturados em JSON (requisições, erros, migrações). Erros: defina `SENTRY_DSN` (opcional). Disponibilidade: `/healthz` (use um monitor gratuito como UptimeRobot).
 
+## 3.1 E-mail com a Brevo
+
+O envio usa a **API HTTPS da Brevo** (e não SMTP) porque Railway e Render bloqueiam SMTP em planos de entrada.
+1. Crie a conta em brevo.com (plano gratuito: 300 e-mails/dia).
+2. Cadastre e **verifique o remetente** (Senders, Domains & Dedicated IPs → Senders). Com domínio próprio, autentique o domínio (DKIM/DMARC) para não cair no spam.
+3. Gere uma **chave de API** (SMTP & API → API Keys). Use a chave de API, não a chave SMTP.
+4. No Railway/Render, em *Variables*: `BREVO_API_KEY=<a chave>` e `VOOK_MAIL_FROM=Vook <remetente verificado>`. **Nunca** coloque a chave no repositório nem em conversas.
+5. No app, entre como administrador → *Contas* → **Enviar e-mail de teste para mim**.
+6. Se o teste falhar, o motivo aparece na lista de e-mails. Se a Brevo informar IP não autorizado, desative a restrição por IP nas configurações de segurança da conta (os IPs do Railway/Render mudam).
+
+Foi testado contra um servidor simulado que segue o formato documentado da API v3 (envio, falha e descarte do link após o envio); o primeiro envio real depende da sua chave.
+
+## 3.2 WhatsApp
+
+Sem API e sem custo: o app abre o WhatsApp **da própria pessoa** com a mensagem pronta e ela toca em enviar (links `wa.me`). Não há disparo em massa nem envio automático.
+- Botão **Falar com a Vook** (app e página inicial): aparece quando você cadastra o WhatsApp da Vook em *Preços e regras*.
+- *Fundadoras*: em cada contato com telefone, **Enviar mensagem no WhatsApp** escolhe um modelo (boas-vindas, convite para empresa fundadora, convite para criar conta, pós-reunião, retomar contato, lembrete de cobrança, garantia aprovada, convite e completar perfil de profissional), preenche nome/empresa/link, deixa você editar, e registra o envio no histórico do contato.
+- Os modelos são editáveis em *Fundadoras → Modelos de mensagem*.
+- Para todos os usuários: **Indique a Vook** (Vook ID/Empresa) compartilha o convite pelo WhatsApp.
+- Boas práticas (LGPD): só escreva para quem fez o pré-cadastro ou pediu contato e respeite quem pedir para parar.
+
+## 3.3 Vook Scan sem custo
+
+A foto do documento é lida **no aparelho do usuário** (OCR Tesseract.js embutido em `web/vendor/tesseract`, ~9 MB, carregado só quando o usuário toca em “Ler dados do documento”). Não há API paga, nem custo por documento, e a imagem não vai a terceiros.
+Fluxo: fotografar (câmera do celular) ou escolher arquivo → o app corrige a rotação, reduz a foto para caber em 1 MB e lê o texto → sugere **função, empresa e período** (usando também o catálogo de profissões) → o trabalhador confere e corrige → envia → a equipe Vook analisa e define o nível de comprovação.
+Limites: funciona bem com impressos e fotos nítidas; escrita à mão (carteira física antiga) e PDF exigem preenchimento manual. Extração não é verificação de autenticidade, e o app não guarda o texto bruto lido nem CPF/salário (só os três campos).
+
 ## 4. Custos operacionais estimados (piloto)
 
 > Estimativas de referência em 11/2026 — confirme nos sites antes de contratar. Nada foi contratado.
@@ -76,9 +103,9 @@ Logs estruturados em JSON (requisições, erros, migrações). Erros: defina `SE
 | Hospedagem | Railway Hobby (contêiner + volume 1 GB) | US$ 5–10 (≈ R$ 30–60) |
 | Alternativa | Render Starter + disco 1 GB | US$ 7–8 (≈ R$ 40–45) |
 | Domínio `.com.br` | registro.br | ≈ R$ 40/ano |
-| E-mail transacional | Brevo ou Resend (camada gratuita) | R$ 0 até ~3.000 e-mails/mês |
+| E-mail transacional | Brevo (plano gratuito: 300 e-mails/dia) | R$ 0 |
 | Monitoramento de erros | Sentry (plano gratuito) | R$ 0 |
-| IA do Vook Scan (opcional) | Claude Opus 5.5 (US$ 4 / US$ 20 por milhão de tokens) | ≈ R$ 0,10–0,30 por documento |
+| Leitura de documentos (Vook Scan) | OCR no aparelho do usuário | **R$ 0** (sem API paga) |
 | Cobrança automática (futuro) | Asaas / Mercado Pago | tarifa por Pix/boleto recebido |
 | **Total para começar** | | **≈ R$ 35–70/mês** |
 
@@ -88,11 +115,11 @@ Logs estruturados em JSON (requisições, erros, migrações). Erros: defina `SE
 |---|---|---|
 | Publicar | Railway ou Render + GitHub | **necessária** |
 | Endereço próprio | registro.br (domínio) | recomendada |
-| Confirmação de e-mail e recuperação de senha automáticas | SMTP (Brevo, Resend, SES) | recomendada — sem ela, use “Gerar link de senha” em Contas |
+| Confirmação de e-mail e recuperação de senha automáticas | Brevo (gratuito) | recomendada — sem ela, use “Gerar link de senha” em Contas |
 | Monitoramento | Sentry, UptimeRobot | opcional |
-| Leitura de documentos por IA | Anthropic API (`ANTHROPIC_API_KEY`, `VOOK_SCAN_AI=1`, `pip install anthropic`) | opcional — preparado e desligado |
+| Leitura de documentos | nenhuma — roda no aparelho (Tesseract.js embutido) | não precisa de conta |
 | Cobrança automática | Asaas / Mercado Pago | **não ativada** (requer sua aprovação) |
-| WhatsApp | WhatsApp Business API oficial (Meta) | não implementado |
+| WhatsApp | links `wa.me` (envio manual, grátis). API oficial só se um dia quiser envio automático | já funciona sem conta |
 | Push | Web Push (VAPID) | não implementado |
 
 ## 6. Situação das funcionalidades
@@ -107,9 +134,9 @@ tabela de preços com vigência e histórico; eventos faturáveis sem duplicidad
 **Programa Empresas Fundadoras** (CRM); catálogo com **481 profissões**, sinônimos, busca sem acento, seleção múltipla, sugestões, aprovação, fusão,
 histórico e **importação da CBO oficial**; Vook Scan com níveis de comprovação e confirmação pelo trabalhador; backups; migrações; som Vook Elevate.
 
-**Parcialmente operacionais:** e-mails transacionais (funcionam com SMTP configurado; sem ele ficam na fila); Vook Scan (revisão manual; IA preparada e desligada).
+**Parcialmente operacionais:** e-mails transacionais (precisam da sua chave Brevo; sem ela ficam na fila); Vook Scan (leitura no aparelho + revisão manual da equipe).
 
-**Dependentes de integração externa (não ativos):** cobrança automática (Asaas/Mercado Pago), WhatsApp Business, push, OCR/IA do Scan sem chave, mapas/distância real.
+**Dependentes de integração externa (não ativos):** cobrança automática (Asaas/Mercado Pago), WhatsApp Business API (envio automático), push, mapas/distância real.
 
 **Ausentes:** PostgreSQL em execução, emissão de nota fiscal, app nativo nas lojas.
 
@@ -119,9 +146,10 @@ histórico e **importação da CBO oficial**; Vook Scan com níveis de comprova�
 python test_flow.py            # Empregos ponta a ponta (HTTP)
 python test_flow.py --gigs     # Freelance e Serviços ponta a ponta
 python test_premium.py         # catálogo de profissões
-python test_commercial.py      # 47 verificações: segurança, cobrança, garantia, financeiro, leads, catálogo, Scan, migração, backup
+python test_commercial.py      # 51 verificações: segurança, cobrança, garantia, financeiro, leads, catálogo, Scan, migração, backup
 CHROMIUM_BIN=/caminho/chrome python test_flow.py --browser   # navegador real (requer `pip install playwright`)
 node test_contrast.js http://127.0.0.1:8000                  # contraste WCAG AA em 52 telas (servidor demo rodando)
+node test_scan_parser.js                                      # extrator do Vook Scan (8 verificações)
 ```
 
 Relatório completo: `docs/RELATORIO-OPERACAO-START.md`.

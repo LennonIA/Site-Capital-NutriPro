@@ -9,6 +9,7 @@ import smtplib
 import struct
 import threading
 import time
+import urllib.error
 from email.message import EmailMessage
 
 ENVIRONMENTS = ("development", "demo", "staging", "production")
@@ -135,14 +136,66 @@ def totp_uri(secret, email):
 
 
 # ---------------------------------------------------------------- e-mail transacional
-def smtp_configured():
-    return bool(os.environ.get("VOOK_SMTP_HOST") and os.environ.get("VOOK_MAIL_FROM"))
+def mail_provider():
+    """Brevo por API HTTPS (recomendado: funciona em hospedagens que bloqueiam SMTP) ou SMTP genérico."""
+    if not os.environ.get("VOOK_MAIL_FROM"):
+        return None
+    if os.environ.get("BREVO_API_KEY"):
+        return "brevo"
+    if os.environ.get("VOOK_SMTP_HOST"):
+        return "smtp"
+    return None
+
+
+def mail_configured():
+    return mail_provider() is not None
+
+
+def sender():
+    """'Vook <contato@dominio.com.br>' -> ('Vook', 'contato@dominio.com.br')."""
+    raw = os.environ.get("VOOK_MAIL_FROM", "").strip()
+    if "<" in raw and raw.endswith(">"):
+        name, address = raw[:-1].split("<", 1)
+        return (name.strip().strip('"') or "Vook"), address.strip()
+    return "Vook", raw
+
+
+def _send_brevo(recipient, subject, body):
+    import urllib.request
+    name, address = sender()
+    payload = json.dumps({"sender": {"name": name, "email": address}, "to": [{"email": recipient}],
+                          "subject": subject, "textContent": body}).encode()
+    request = urllib.request.Request(os.environ.get("BREVO_API_URL", "https://api.brevo.com/v3/smtp/email"), data=payload, method="POST",
+                                     headers={"api-key": os.environ["BREVO_API_KEY"], "content-type": "application/json",
+                                              "accept": "application/json", "user-agent": "vook"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            if response.status not in (200, 201, 202):
+                raise RuntimeError(f"Brevo respondeu {response.status}")
+    except urllib.error.HTTPError as error:
+        detail = error.read().decode("utf-8", "replace")[:200]
+        raise RuntimeError(f"Brevo {error.code}: {detail}") from None
+
+
+def _send_smtp(recipient, subject, body):
+    message = EmailMessage()
+    message["From"] = os.environ["VOOK_MAIL_FROM"]
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    port = int(os.environ.get("VOOK_SMTP_PORT", "587"))
+    with smtplib.SMTP(os.environ["VOOK_SMTP_HOST"], port, timeout=15) as smtp:
+        if port != 25:
+            smtp.starttls()
+        if os.environ.get("VOOK_SMTP_USER"):
+            smtp.login(os.environ["VOOK_SMTP_USER"], os.environ.get("VOOK_SMTP_PASSWORD", ""))
+        smtp.send_message(message)
 
 
 def queue_mail(db, recipient, subject, body, kind):
     db.execute("INSERT INTO outbox(recipient,subject,body,kind,created) VALUES (?,?,?,?,unixepoch())",
                (recipient, subject, body, kind))
-    if not smtp_configured() and not production() and os.environ.get("VOOK_LOG_REQUESTS", "1") == "1":
+    if not mail_configured() and not production() and os.environ.get("VOOK_LOG_REQUESTS", "1") == "1":
         # Ambientes locais: o link aparece no log do servidor para permitir testes sem provedor.
         log("mail_preview", to=recipient, subject=subject, body=body)
 
@@ -153,7 +206,8 @@ SENSITIVE = ("verify", "reset")
 
 def flush_mail(connect):
     """Envia e-mails pendentes. Executa fora da requisição; falhas não afetam o aplicativo."""
-    if not smtp_configured() or not _mail_lock.acquire(blocking=False):
+    provider = mail_provider()
+    if not provider or not _mail_lock.acquire(blocking=False):
         return
     try:
         with connect() as db:
@@ -161,20 +215,10 @@ def flush_mail(connect):
         for item in pending:
             error = None
             try:
-                message = EmailMessage()
-                message["From"] = os.environ["VOOK_MAIL_FROM"]
-                message["To"] = item["recipient"]
-                message["Subject"] = item["subject"]
-                message.set_content(item["body"])
-                port = int(os.environ.get("VOOK_SMTP_PORT", "587"))
-                with smtplib.SMTP(os.environ["VOOK_SMTP_HOST"], port, timeout=15) as smtp:
-                    if port != 25:
-                        smtp.starttls()
-                    if os.environ.get("VOOK_SMTP_USER"):
-                        smtp.login(os.environ["VOOK_SMTP_USER"], os.environ.get("VOOK_SMTP_PASSWORD", ""))
-                    smtp.send_message(message)
+                (_send_brevo if provider == "brevo" else _send_smtp)(item["recipient"], item["subject"], item["body"])
             except Exception as exc:  # noqa: BLE001 - registrar e seguir
                 error = str(exc)[:300]
+                log("mail_error", provider=provider, outbox=item["id"], error=error[:120])
             with connect() as db:
                 if error:
                     db.execute("UPDATE outbox SET tries=tries+1,error=?,status=CASE WHEN tries>=4 THEN 'failed' ELSE 'queued' END WHERE id=?",

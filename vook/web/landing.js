@@ -32,6 +32,14 @@
     const sub = (byProduct.freelance_assinatura || [])[0];
     if (sub) document.querySelector("[data-subscription]").textContent =
       `Ou assinatura opcional de ${money(sub.unit_cents)}/mês com até ${sub.included} confirmações.`;
+    const info = data.public || {};
+    const ident = [info.trade_name, info.legal_name, info.cnpj ? "CNPJ " + info.cnpj : ""].filter(Boolean).join(" · ");
+    document.querySelector("[data-identity]").textContent = ident;
+    if (info.whatsapp) {
+      const url = "https://wa.me/" + info.whatsapp + "?text=" + encodeURIComponent(info.support_text || "Olá, Vook! ");
+      document.querySelector("[data-wa]").href = url; document.querySelector("[data-wa]").hidden = false;
+      document.querySelector("[data-wa-after]").href = url; document.querySelector("[data-wa-after]").hidden = false;
+    }
     const select = form.segment;
     data.segments.forEach(s => select.add(new Option(s, s)));
   }).catch(() => {});

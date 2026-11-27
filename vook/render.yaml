@@ -20,11 +20,7 @@ services:
         sync: false
       - key: VOOK_ADMIN_PASSWORD
         sync: false
-      - key: VOOK_SMTP_HOST
-        sync: false
-      - key: VOOK_SMTP_USER
-        sync: false
-      - key: VOOK_SMTP_PASSWORD
+      - key: BREVO_API_KEY
         sync: false
       - key: VOOK_MAIL_FROM
         sync: false

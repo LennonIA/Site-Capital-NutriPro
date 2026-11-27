@@ -331,8 +331,12 @@ def mutate(db,user,action,data,field,number,require,process):
         category=field(data,"category")
         require(category in EVIDENCE,"Categoria inválida.",400)
         mime,content=decode_evidence(data,field,require)
-        db.execute("INSERT INTO evidence(owner,category,title,mime,payload,created) VALUES (?,?,?,?,?,unixepoch())",
-                   (uid,category,field(data,"title",80),mime,content))
+        info={k:field(data,k,120,False) for k in ("funcao","empresa","periodo")}
+        info={k:v for k,v in info.items() if v}
+        origin=("Lido no aparelho pelo app e conferido pelo trabalhador" if data.get("ocr") is True else "Informado pelo trabalhador") if info else ""
+        db.execute("""INSERT INTO evidence(owner,category,title,mime,payload,created,extracted,extracted_by,worker_confirmed)
+            VALUES (?,?,?,?,?,unixepoch(),?,?,?)""",
+                   (uid,category,field(data,"title",80),mime,content,__import__("json").dumps(info,ensure_ascii=False) if info else "",origin,1 if info else 0))
     elif action=="g_scan_confirm":
         doc=db.execute("SELECT * FROM evidence WHERE id=? AND owner=? AND status='approved' AND extracted<>''",(number(data,"id",1),uid)).fetchone()
         require(role=="worker" and doc,"Nada para confirmar.",404)
