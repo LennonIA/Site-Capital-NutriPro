@@ -90,6 +90,6 @@ Data: 02/12/2026 · Versão `start-1.0.0` + módulo RH · Base preservada: tag G
 
 **Contas/credenciais necessárias (nada foi contratado):** Railway (ou Render) + GitHub; opcional Brevo (e-mail) e domínio.
 Variáveis (Railway → Variables): `VOOK_ENV=production`, `VOOK_PUBLIC_URL=https://seu-endereço`, `VOOK_ADMIN_EMAIL`, `VOOK_ADMIN_PASSWORD` (12+), e opcionais `BREVO_API_KEY` + `VOOK_MAIL_FROM`. Volume em `/data`. O Dockerfile já usa `VOOK_MODE=rh` e instala o OCR.
-Depois de publicar: entrar em `/app`, ativar o autenticador, trocar a senha, preencher **WhatsApp da Capital Nutri** e e-mail em Configurações do marketplace/identidade (ou via `rh_setting`/painel), cadastrar o primeiro cliente e divulgar `https://seu-endereço/`.
+Depois de publicar: entrar em `/app`, ativar o autenticador, trocar a senha, preencher a identidade e o **WhatsApp da Capital Nutri** em Configurações → Identidade e contato, cadastrar o primeiro cliente e divulgar `https://seu-endereço/`.
 **Custo estimado:** ~R$ 35–70/mês (hospedagem + volume), e-mail gratuito, OCR e leitura sem custo por currículo. Cada currículo ocupa em média 0,2–1 MB no volume (1 GB comporta milhares).
 **Antes de divulgar em escala:** revisão jurídica do aviso de privacidade; definir o encarregado (DPO).

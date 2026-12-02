@@ -402,6 +402,12 @@ admin.call("rh_setting", {"key": "feature_marketplace", "value": "0"})
 admin.call("rh_setting", {"key": "rh_retention_months", "value": "0"}, 400)
 admin.call("rh_setting", {"key": "rh_retention_months", "value": "18"})
 admin.call("rh_setting", {"key": "inexistente", "value": "1"}, 400)
+admin.call("rh_identity", {"support_whatsapp": "123"}, 400)
+admin.call("rh_identity", {"company_cnpj": "11.111.111/1111-11"}, 400)
+admin.call("rh_identity", {"support_whatsapp": "(61) 99999-0000", "support_email": "rh@capitalnutri.example", "company_address": "Brasília-DF"})
+pub = anon.call("/api/rh/public")["brand"]
+assert pub["whatsapp"] == "5561999990000" and pub["support_email"] == "rh@capitalnutri.example"
+worker.call("rh_identity", {"support_whatsapp": "61900000000"}, 403)
 ok("Ações do marketplace/financeiro ficam reservadas no modo RH e podem ser reativadas pelo administrador")
 
 print(f"\nCapital Nutri RH: {len(N)} verificações aprovadas.")

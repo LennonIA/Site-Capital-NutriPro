@@ -377,6 +377,20 @@ def mutate(db, user, action, data, field, number, require):
         db.execute("INSERT INTO rh_training(employee_id,title,completed,valid_until) VALUES (?,?,?,?)", (e["id"], field(data, "title", 120), iso("completed"), iso("valid_until")))
     elif action == "rh_training_delete":
         db.execute("DELETE FROM rh_training WHERE id=?", (number(data, "id", 1),))
+    elif action == "rh_identity":
+        labels = {"company_legal_name": 120, "company_trade_name": 80, "company_address": 200, "support_email": 120, "privacy_email": 120, "support_whatsapp": 30, "company_cnpj": 24}
+        for key, limit in labels.items():
+            if key not in data:
+                continue
+            value = field(data, key, limit, False)
+            if key == "company_cnpj" and value:
+                require(commerce.valid_cnpj(value), "CNPJ inválido.", 400)
+            if key in ("support_email", "privacy_email") and value:
+                require(value.count("@") == 1 and "." in value.split("@")[1], "E-mail inválido.", 400)
+            if key == "support_whatsapp" and value:
+                value = "".join(ch for ch in value if ch.isdigit())
+                require(10 <= len(value) <= 13, "WhatsApp inválido. Use DDD + número.", 400)
+            commerce.set_setting(db, key, value, uid)
     elif action == "rh_setting":
         key, value = field(data, "key", 60), field(data, "value", 10, False)
         if key in ("rh_auto_parse", "rh_auto_dedupe", "rh_auto_suggest"):

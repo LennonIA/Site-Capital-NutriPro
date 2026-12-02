@@ -329,7 +329,7 @@ def state(db, user):
             accounts=rows(db, "SELECT id,name,email,role,active,email_verified,totp_enabled,created FROM users ORDER BY id DESC LIMIT 300"),
             outbox=rows(db, "SELECT id,recipient,subject,kind,status,error,created,sent FROM outbox ORDER BY id DESC LIMIT 100"),
             templates=messaging.templates(db), mfa_enabled=bool(db.execute("SELECT totp_enabled FROM users WHERE id=?", (uid,)).fetchone()[0]),
-            settings_rh={k: commerce.setting(db, k) for k in ("rh_auto_parse", "rh_auto_dedupe", "rh_auto_suggest", "rh_retention_months", "rh_bank_retention_months")},
+            settings_rh={k: commerce.setting(db, k) for k in ("rh_auto_parse", "rh_auto_dedupe", "rh_auto_suggest", "rh_retention_months", "rh_bank_retention_months", "company_legal_name", "company_trade_name", "company_address", "support_email", "privacy_email", "support_whatsapp", "company_cnpj")},
             rh_enums={"availability": rh.AVAIL, "status": rh.STATUS, "stages": rh.STAGES, "kinds": rh.KINDS})
         if feat["finance"]:
             base["finance"] = commerce.admin_view(db)
