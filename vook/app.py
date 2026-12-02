@@ -11,6 +11,8 @@ import growth
 import security
 import backup
 import messaging
+import rh
+import rh_api
 import hmac
 import hashlib
 import json
@@ -35,6 +37,44 @@ DB = os.environ.get("VOOK_DB", str(ROOT / "vook.sqlite"))
 ENV = security.environment()
 DEMO = os.environ.get("VOOK_DEMO") == "1"
 PILOT = os.environ.get("VOOK_PILOT", "1") == "1"
+MODE = os.environ.get("VOOK_MODE", "rh")  # rh = Capital Nutri RH (padrão) | marketplace = Vook original (preservado)
+if MODE not in ("rh", "marketplace"):
+    raise SystemExit("VOOK_MODE inválido. Use rh ou marketplace.")
+RH_DEFAULTS = {"company_trade_name": "Capital Nutri", "company_legal_name": "Nutripro Gestao em Alimentos LTDA", "company_cnpj": "31.040.851/0001-91",
+               "support_email": "contato@nutripro.com.br", "privacy_email": "contato@nutripro.com.br"}
+MARKETPLACE_ACTIONS = {"job", "close_job", "invite", "apply", "transition", "start", "cancel_hire", "review", "message", "favorite", "passport", "dispute", "report", "block",
+                       "resolve", "verify", "plan", "profile"}
+
+
+def features(db):
+    """Módulos ativáveis. O padrão depende do modo; a administração pode ligar/desligar em Configurações."""
+    base = {"rh": MODE == "rh", "marketplace": MODE == "marketplace", "finance": MODE == "marketplace", "founders": MODE == "marketplace"}
+    for key in base:
+        value = commerce.setting(db, "feature_" + key)
+        if value in ("0", "1"):
+            base[key] = value == "1"
+    return base
+
+
+def public_info(db):
+    info = messaging.public(db, security.public_url())
+    feat = features(db)
+    rh_only = feat["rh"] and not feat["marketplace"]
+    info.update(mode="rh" if rh_only else "marketplace", features=feat,
+                brand="Capital Nutri RH" if rh_only else "Vook", whatsapp_cv=info["whatsapp"])
+    return info
+
+
+def gate(action):
+    if action.startswith("rh_"):
+        return "rh"
+    if action.startswith("c_"):
+        return "finance"
+    if action.startswith("l_"):
+        return "founders"
+    if action.startswith("g_") or action in MARKETPLACE_ACTIONS:
+        return "marketplace"
+    return None
 PUBLIC = "r.id NOT IN (SELECT review_id FROM disputes WHERE status='pending') AND r.status='active' AND (p.review_deadline<=unixepoch() OR (SELECT count(*) FROM reviews rr WHERE rr.process_id=p.id)=2)"
 PRAISE = {
     "worker": ("Pontual", "Educado", "Prestativo", "Organizado", "Comprometido", "Proativo", "Qualidade técnica", "Trabalha bem em equipe", "Cumpre o combinado", "Higiene e organização"),
@@ -44,7 +84,7 @@ AVAILABILITY = ("Disponível imediatamente", "Empregado, mas aberto a propostas"
 CONTRACTS = ("CLT", "Temporário", "Extra", "Aprendiz", "Estágio")
 STAGES = {"invited": "Convite recebido", "applied": "Candidatura enviada", "accepted": "Em seleção", "interview": "Entrevista", "offer": "Proposta", "agreed": "Proposta aceita", "hired": "Contratação confirmada", "completed": "Experiência concluída", "closed": "Encerrado"}
 TERMS_VERSION = "2026-11-27"
-PUBLIC_ACTIONS = ("login", "register", "logout", "forgot", "reset", "lead")
+PUBLIC_ACTIONS = ("login", "register", "logout", "forgot", "reset", "lead", "cv_submit")
 MFA_FREE = ("mfa_setup", "mfa_enable", "logout", "password")
 EMAIL_KINDS = ("convite", "candidatura", "entrevista", "proposta", "contratacao", "garantia", "cobranca", "scan", "conta")
 
@@ -111,8 +151,12 @@ def initialize():
         db.executemany("INSERT OR IGNORE INTO plans VALUES (?,?,?,?)", [
             (1, "Gratuito", 0, "Cadastro empresarial e acesso básico"), (2, "Vaga avulsa", 99, "Uma publicação e gestão de candidaturas"),
             (3, "Empresarial", 249, "Até cinco vagas mensais e banco de talentos"), (4, "Redes", 699, "Gestão centralizada de unidades")])
+        if MODE == "rh":
+            for key, value in RH_DEFAULTS.items():
+                db.execute("INSERT OR IGNORE INTO setting(key,value,updated) VALUES (?,?,unixepoch())", (key, value))
         commerce.seed(db)
         messaging.seed(db)
+        rh.seed(db)
         if DEMO and not db.execute("SELECT 1 FROM users").fetchone():
             seed_demo(db)
         if ENV == "production":
@@ -147,6 +191,8 @@ def seed_demo(db):
          VALUES (2,?,'Brasília','',?,'Consulte a agenda',?,?,'',1)""", (title, price, contract, description)).lastrowid
         db.execute("INSERT INTO demand VALUES (?,?,?,?,?,?,?,?,NULL)",
                    (jid, mode, now + offset, now + offset + 7200, "Plano Piloto", "Condições fictícias. Combine os detalhes no chat.", unit, now))
+    if MODE == "rh":
+        rh.seed_demo(db)
 
 
 class Invalid(Exception):
@@ -253,7 +299,8 @@ gigs.HOOK = email_hook
 def state(db, user):
     base = {"demo": DEMO, "env": ENV, "pilot": PILOT, "version": VERSION, "user": user,
             "mail": security.mail_provider(), "require_verified": require_verified()}
-    base["public"] = messaging.public(db, security.public_url())
+    base["public"] = public_info(db)
+    feat = base["public"]["features"]
     if not user:
         return base
     uid, role = user["id"], user["role"]
@@ -281,9 +328,18 @@ def state(db, user):
             disputes=rows(db, "SELECT d.*,r.stars,r.praise FROM disputes d JOIN reviews r ON r.id=d.review_id ORDER BY r.id DESC"),
             accounts=rows(db, "SELECT id,name,email,role,active,email_verified,totp_enabled,created FROM users ORDER BY id DESC LIMIT 300"),
             outbox=rows(db, "SELECT id,recipient,subject,kind,status,error,created,sent FROM outbox ORDER BY id DESC LIMIT 100"),
-            finance=commerce.admin_view(db), leads=growth.leads(db), templates=messaging.templates(db),
-            mfa_enabled=bool(db.execute("SELECT totp_enabled FROM users WHERE id=?", (uid,)).fetchone()[0]))
-        gigs.extend(db, base, user, PUBLIC, rows, items, reviews)
+            templates=messaging.templates(db), mfa_enabled=bool(db.execute("SELECT totp_enabled FROM users WHERE id=?", (uid,)).fetchone()[0]),
+            settings_rh={k: commerce.setting(db, k) for k in ("rh_auto_parse", "rh_auto_dedupe", "rh_auto_suggest", "rh_retention_months", "rh_bank_retention_months")},
+            rh_enums={"availability": rh.AVAIL, "status": rh.STATUS, "stages": rh.STAGES, "kinds": rh.KINDS})
+        if feat["finance"]:
+            base["finance"] = commerce.admin_view(db)
+        if feat["founders"]:
+            base["leads"] = growth.leads(db)
+        if feat["marketplace"]:
+            gigs.extend(db, base, user, PUBLIC, rows, items, reviews)
+        return base
+    if not feat["marketplace"]:  # modo RH: perfis não administrativos enxergam só o que lhes cabe (ver rh_api)
+        base.update(profile=None, reputation={"count": 0, "average": None, "praise": [], "received": []}, jobs=[], processes=[], praise=[], blocked=[])
         return base
     company = role == "company"
     profile = db.execute("SELECT * FROM " + ("companies" if company else "profiles") + " WHERE user_id=?", (uid,)).fetchone()
@@ -381,9 +437,28 @@ def mutate(db, user, action, data):
         raise Invalid("Confirme seu e-mail para continuar. Reenvie o link em Conta.", 403)
     if role == "admin" and security.admin_mfa_required() and not user.get("mfa") and action not in MFA_FREE:
         raise Invalid("Ative a verificação em duas etapas para usar a administração.", 403)
+    need = gate(action)
+    if need and not features(db)[need]:
+        raise Invalid("Módulo reservado: não está ativo nesta instalação.", 404)
     professions.apply(db, data, action)
     result = None
-    if action == "profession_admin":
+    if action == "rh_client_user":
+        require(role == "admin", "Acesso indisponível.", 403)
+        target_client = number(data, "client", 1)
+        require(db.execute("SELECT 1 FROM rh_client WHERE id=?", (target_client,)).fetchone(), "Cliente inexistente.", 404)
+        email = field(data, "email", 254).lower()
+        require(email.count("@") == 1 and "." in email.split("@")[1], "E-mail inválido.", 400)
+        existing = db.execute("SELECT id,role FROM users WHERE email=?", (email,)).fetchone()
+        require(not existing or existing["role"] == "company", "Este e-mail pertence a outro tipo de conta.", 409)
+        new_id = existing["id"] if existing else db.execute("INSERT INTO users(email,password,role,name,email_verified,terms_version) VALUES (?,?,'company',?,1,?)",
+                                                              (email, encode(secrets.token_urlsafe(24)), field(data, "name", 120), TERMS_VERSION)).lastrowid
+        db.execute("INSERT OR IGNORE INTO rh_client_access(user_id,client_id) VALUES (?,?)", (new_id, target_client))
+        result = {"link": f"{security.public_url()}/app?redefinir={security.issue_token(db, new_id, 'reset', 24 * 3600)}"}
+    elif action.startswith("rh_"):
+        outcome = rh_api.mutate(db, user, action, data, field, number, require)
+        require(outcome, "Operação indisponível.", 404)
+        result = outcome if isinstance(outcome, dict) else None
+    elif action == "profession_admin":
         require(role == "admin")
         professions.admin(db, data, field, require, uid)
     elif action == "profession_suggest":
@@ -629,6 +704,7 @@ def public_action(db, action, data, req):
         email = field(data, "email", 254).lower()
         password = field(data, "password", 128)
         role = field(data, "role")
+        require(role == "worker" or features(db)["marketplace"], "Cadastro de empresas é feito pela equipe Capital Nutri.", 403)
         require(role in ("company", "worker") and len(password) >= 12 and email.count("@") == 1 and all(email.split("@")) and "." in email.split("@")[1],
                 "Informe e-mail válido e senha com pelo menos 12 caracteres.", 400)
         require(data.get("accept") is True,
@@ -674,7 +750,14 @@ def public_action(db, action, data, req):
         security.clear_attempts(db, "login", db.execute("SELECT email FROM users WHERE id=?", (uid,)).fetchone()[0])
         audit(db, uid, "reset", "", ip)
         return None, {"message": "Senha redefinida. Entre com a nova senha."}
+    if action == "cv_submit":
+        require(features(db)["rh"], "Recebimento de currículos indisponível.", 404)
+        if security.throttled(db, "cv", ip):
+            raise Invalid("Muitos envios a partir desta rede. Tente novamente mais tarde.", 429)
+        security.record_attempt(db, "cv", ip)
+        return None, rh.submit(db, data, field, number, require, "portal")
     if action == "lead":
+        require(features(db)["founders"], "Pré-cadastro indisponível.", 404)
         require(not data.get("website"), "Dados inválidos.", 400)  # campo isca contra robôs
         if security.throttled(db, "lead", ip):
             raise Invalid("Muitos envios. Tente novamente mais tarde.", 429)
@@ -719,19 +802,27 @@ def legal_page(slug):
     if not re.fullmatch(r"[a-z-]{3,40}", slug) or not path.exists():
         return None
     with connect() as db:
-        info = messaging.public(db, security.public_url())
+        info = public_info(db)
         address = commerce.setting(db, "company_address")
         privacy = commerce.setting(db, "privacy_email") or info["support_email"]
     values = {"razao_social": info["legal_name"], "cnpj": info["cnpj"], "endereco": address, "email_privacidade": privacy}
     text = path.read_text(encoding="utf-8")
     text = re.sub(r"\{\{(\w+)\}\}", lambda m: values.get(m.group(1)) or "[a preencher]", text)
     body = markdown(text)
-    links = "".join(f'<a href="/legal/{p.stem}">{p.stem.replace("-", " ").capitalize()}</a>' for p in sorted((ROOT / "docs" / "legal").glob("*.md")))
+    only_rh = features_cached_rh()
+    links = "".join(f'<a href="/legal/{p.stem}">{p.stem.replace("rh-", "").replace("-", " ").capitalize()}</a>' for p in sorted((ROOT / "docs" / "legal").glob("*.md"))
+                    if p.stem.startswith("rh-") == only_rh or p.stem == "politica-de-privacidade" and not only_rh)
     identity = f'{info["trade_name"]}' + (f' · {info["legal_name"]}' if info["legal_name"] else "") + (f' · CNPJ {info["cnpj"]}' if info["cnpj"] else "")
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Vook · Documentos</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/landing.css"></head>
 <body class="legal"><header class="lp-top"><a class="lp-brand" href="/"><img src="/vook-logo.png" alt="Vook"></a><a class="lp-link" href="/app">Entrar</a></header>
 <main class="legal-body">{body}<nav class="legal-nav">{links}</nav><p class="small">{markdown_escape(identity)}</p></main></body></html>""".encode()
+
+
+def features_cached_rh():
+    with connect() as db:
+        feat = features(db)
+    return feat["rh"] and not feat["marketplace"]
 
 
 def markdown_escape(value):
@@ -779,11 +870,11 @@ def redirect(location):
     return 302, [("Location", location), ("Cache-Control", "no-store")], b""
 
 
-STATIC_ALIASES = {"/": "landing.html", "/app": "app.html", "/app/": "app.html"}
+STATIC_ALIASES = {"/": "landing.html", "/app": "app.html", "/app/": "app.html", "/marketplace": "landing.html", "/curriculo": "curriculo.html", "/curriculo/": "curriculo.html"}
 
 
-def static(path):
-    name = STATIC_ALIASES.get(path, path.lstrip("/"))
+def static(path, home="landing.html"):
+    name = home if path == "/" else STATIC_ALIASES.get(path, path.lstrip("/"))
     target = (WEB / name).resolve()
     if WEB.resolve() not in target.parents or not target.is_file() or any(part.startswith(".") for part in target.relative_to(WEB.resolve()).parts):
         page = (WEB / "404.html").read_bytes() if (WEB / "404.html").exists() else b"Not found"
@@ -819,9 +910,26 @@ def handle(req):
                 return json_response(state(db, user))
         if path == "/api/prices":
             with connect() as db:
-                return json_response({"prices": commerce.public_prices(db), "pilot": PILOT, "public": messaging.public(db, security.public_url()),
+                return json_response({"prices": commerce.public_prices(db), "pilot": PILOT, "public": public_info(db),
                                       "guarantee_days": commerce.setting(db, "guarantee_days"),
                                       "segments": [r[0] for r in db.execute("SELECT label FROM catalog WHERE kind='segment' ORDER BY label")]})
+        if path.startswith("/api/rh/"):
+            with connect() as db:
+                user = current_user(db, req)
+                if not features(db)["rh"]:
+                    return json_response({"error": "Módulo indisponível."}, 404)
+                if user and user["role"] == "admin" and security.admin_mfa_required() and not user.get("mfa"):
+                    return json_response({"error": "Acesso indisponível."}, 403)
+                result = rh_api.read(db, user, path[len("/api/rh/"):].split("/"), req.query, public_info(db))
+                if isinstance(result, tuple) and result and result[0] == "file":
+                    f = result[1]
+                    audit(db, user["id"], f"abriu_curriculo:{f['id']}", "", req.ip)
+                    safe = re.sub(r"[^\w.\- ]", "", f["name"]) or "curriculo"
+                    return 200, [("Content-Type", "application/octet-stream"), ("Cache-Control", "no-store"),
+                                 ("Content-Disposition", f'attachment; filename="{safe}"')], f["payload"]
+                if isinstance(result, tuple):
+                    return json_response(result[0], result[1])
+                return json_response(result)
         if path == "/api/founder":
             with connect() as db:
                 user = current_user(db, req)
@@ -866,7 +974,11 @@ def handle(req):
             page = legal_page(path[len("/legal/"):])
             if page:
                 return 200, [("Content-Type", "text/html; charset=utf-8"), ("Cache-Control", "no-cache")], page
-        return static(path)
+        with connect() as db:
+            feat = features(db)
+        if path == "/curriculo" and not feat["rh"]:
+            return static("/404")
+        return static(path, "curriculo.html" if feat["rh"] and not feat["marketplace"] else "landing.html")
     if req.method != "POST":
         return 405, [("Allow", "GET, POST")], b""
     try:
@@ -874,7 +986,7 @@ def handle(req):
         require(same_origin(req), "Origem não autorizada.", 403)
         require(req.headers.get("content-type", "").split(";")[0].strip() == "application/json", "Formato inválido.", 415)
         action = path.removeprefix("/api/")
-        limit = {"g_scan": 1_500_000, "cbo_import": 3_200_000}.get(action, 18000)
+        limit = {"g_scan": 1_500_000, "cbo_import": 3_200_000, "cv_submit": 7_600_000, "rh_cv_text": 60_000}.get(action, 18000)
         require(0 < len(req.body) <= limit, "Tamanho inválido.", 413)
         data = json.loads(req.body)
         require(isinstance(data, dict), "Dados inválidos.", 400)
@@ -891,6 +1003,8 @@ def handle(req):
                 extra = mutate(db, user, action, data)
         if security.mail_configured():
             threading.Thread(target=security.flush_mail, args=(connect,), daemon=True).start()
+        if action == "cv_submit":
+            threading.Thread(target=rh.process_pending, args=(connect,), daemon=True).start()
         return json_response({"ok": True, **(extra or {})}, session=session)
     except Invalid as error:
         return json_response({"error": str(error), **error.extra}, error.status)
@@ -948,6 +1062,8 @@ def maintenance():
         # Retenção: documentos recusados têm o arquivo apagado após o prazo; o registro da decisão permanece.
         db.execute("UPDATE evidence SET payload=X'',purge_after=NULL WHERE purge_after IS NOT NULL AND purge_after<unixepoch()")
         db.execute("UPDATE outbox SET body='' WHERE kind IN ('verify','reset') AND created<unixepoch()-7*86400")
+        rh.retention(db)
+    rh.process_pending(connect)
     folder = os.environ.get("VOOK_BACKUP_DIR")
     if folder:
         backup.rotate(DB, folder, keep=int(os.environ.get("VOOK_BACKUP_KEEP", "14")), min_interval=int(os.environ.get("VOOK_BACKUP_HOURS", "24")) * 3600)
@@ -981,7 +1097,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _serve(self):
         length = int(self.headers.get("Content-Length") or 0)
-        if length > 3_300_000:
+        if length > 8_000_000:
             self.send_error(413)
             return
         body = self.rfile.read(length) if length else b""

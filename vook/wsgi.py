@@ -11,7 +11,7 @@ def application(environ, start_response):
         length = int(environ.get("CONTENT_LENGTH") or 0)
     except ValueError:
         length = 0
-    if length > 3_300_000:
+    if length > 8_000_000:
         start_response("413 Payload Too Large", [("Content-Type", "text/plain")])
         return [b"Arquivo muito grande."]
     body = environ["wsgi.input"].read(length) if length else b""

@@ -7,6 +7,24 @@ const nav = {
   company: {home:"Minhas vagas",talent:"Banco de talentos",processes:"Seleções",profile:"Empresa",radar:"Vook Radar",dashboard:"Indicadores",finance:"Financeiro"},
   admin: {home:"Visão geral",founder:"Painel do fundador",finance:"Financeiro",pricing:"Preços e regras",guarantees:"Garantias",leads:"Fundadoras",companies:"Empresas",accounts:"Contas",disputes:"Contestações",catalog:"Catálogo",scan:"Vook Scan",incidents:"Atendimento",badges:"Selos"}
 };
+const rhOnly = () => { const f = (model.public || {}).features || {}; return !!f.rh && !f.marketplace; };
+function navFor(user) {
+  const f = (model.public || {}).features || {};
+  if (user.role === "admin") {
+    const t = {};
+    if (f.rh) Object.assign(t, {rh_dash:"Painel RH",rh_talent:"Banco de talentos",rh_projects:"Processos seletivos",rh_interviews:"Entrevistas",rh_clients:"Clientes",rh_staff:"Colaboradores",rh_temp:"Temporários",rh_msgs:"Mensagens",rh_tasks:"Pendências",rh_settings:"Configurações"});
+    if (f.marketplace || !f.rh) Object.assign(t, {home:"Visão geral"}, f.finance ? {finance:"Financeiro",pricing:"Preços e regras",guarantees:"Garantias"} : {}, f.founders ? {founder:"Painel do fundador",leads:"Fundadoras"} : {},
+      f.marketplace ? {companies:"Empresas",disputes:"Contestações",scan:"Vook Scan",incidents:"Atendimento",badges:"Selos"} : {});
+    return Object.assign(t, {catalog:"Catálogo",accounts:"Contas"});
+  }
+  if (rhOnly() && user.role === "worker") return {me:"Meu cadastro"};
+  if (rhOnly() && user.role === "company") return {client:"Meus processos"};
+  return nav[user.role];
+}
+function brandHtml() {
+  if (rhOnly()) return '<div class="brand" aria-label="Capital Nutri RH"><span class="brand-box"><img class="brand-rh-logo" src="/capital-nutri-logo.png" alt="Capital Nutri"></span><span class="rh-tag">RH</span></div>';
+  return brand;
+}
 let model = {}, page = "home", query = "", selectedJob = "", mode="employment", timer;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 const mark = (value, kind="") => '<span class="chip '+kind+'">'+esc(value)+'</span>';
@@ -60,6 +78,11 @@ function login() {
   if(resetToken) return hero("Vook","Crie uma nova senha.","Use pelo menos 12 caracteres. Uma frase com palavras e números é uma boa ideia.")+
     grid([card(heading("Nova senha")+form("reset",hidden("token",resetToken)+input("password","Nova senha","","password"),"Salvar nova senha"))]);
   const preset=params.get("cadastro")==="company"?"company":"worker";
+  if(rhOnly()) return hero("Capital Nutri RH","Central de Inteligência de RH","Acesso da equipe Capital Nutri, dos gestores das empresas clientes e de candidatos que querem acompanhar o cadastro.")+
+    grid([card(heading("Entrar")+form("login",input("email","E-mail",loginEmail,"email")+input("password","Senha","","password")+(mfaStep?input("code","Código do aplicativo autenticador","","text"):""),"Entrar")+
+      detail("Esqueci minha senha",form("forgot",input("email","E-mail da conta","","email"),"Enviar link de redefinição"))+(model.demo?'<div class="line">'+Object.entries(roles).map(([key,label])=>clicked("demo",key,label)).join("")+'</div>':"")),
+      card(heading("Já enviei meu currículo")+'<p>Crie uma conta opcional para atualizar seus dados e acompanhar oportunidades.</p>'+form("register",hidden("role","worker")+input("name","Nome completo")+input("email","E-mail","","email")+input("password","Senha com pelo menos 12 caracteres","","password")+
+      '<label class="check"><input type="checkbox" name="accept" required> <span>Li e aceito o <a href="/legal/rh-aviso-de-privacidade" target="_blank" rel="noopener">aviso de privacidade</a></span></label>',"Criar conta")+'<p class="muted">Ainda não enviou? <a href="/curriculo">Envie seu currículo</a>.</p>')])+'<p class="center"><a href="/curriculo">Portal de currículos</a></p>';
   return hero("Empregos · Freelance · Serviços","Sua história abre portas.","Encontre empregos, trabalhe por demanda ou ofereça seus serviços com o mesmo Vook ID.")+
   grid([
     card(heading("Entrar")+form("login",input("email","E-mail",loginEmail,"email")+input("password","Senha","","password")+
@@ -192,6 +215,7 @@ function plans(admin=false) {
 }
 function professionAdmin(){return card(heading("Profissões · revisão e categorias")+form("profession_admin",fields(select("operation","Operação",[["approve","Adicionar / aprovar"],["reject","Rejeitar sugestão"],["alias","Associar sinônimo"],["edit","Editar categoria"]]),input("label","Nome da profissão"),input("category","Categoria","","text",false),input("cbo","CBO (referência validada)","","text",false),input("target","Profissão de destino (sinônimo)","","text",false)),"Salvar catálogo")+(model.profession_suggestions||[]).map(s=>`<p>${esc(s.label)} · ${esc(s.status)} · ${esc(s.source)}</p>`).join("")+detail("Catálogo por categoria",(model.profession_meta||[]).map(m=>`<p>${esc(m.label)} · ${esc(m.category)} ${esc(m.cbo||"")}</p>`).join("")));}
 function admin() {
+  if(page.startsWith("rh_")) return rhPage();
   switch(page) {
     case "scan":case "incidents":case "badges":return adminGigs();
     case "plans":return plans(true);
@@ -214,11 +238,14 @@ function admin() {
 }
 function render() {
   const user=model.user;
-  const tabs=user? nav[user.role]:null;
-  const pages={home:jobs,talent,processes,profile,plans,radar,dashboard,finance:companyFinance};
+  if(user&&page==="home"&&rhOnly()) page=user.role==="admin"?"rh_dash":user.role==="worker"?"me":"client";
+  const tabs=user? navFor(user):null;
+  const pages={home:jobs,talent,processes,profile,plans,radar,dashboard,finance:companyFinance,me:rhMe,client:rhClientPage};
+  document.title=((model.public||{}).brand||"Vook")+" · App";
+  if(rhOnly()){const ic=document.querySelector('link[rel=icon]');if(ic&&!ic.href.includes("icon-rh"))ic.href="/icon-rh.svg";}
   const pilot=model.pilot?'<span class="pilot-badge">Fase piloto</span>':"";
   const verify=user&&!user.email_verified&&user.role!=="admin"?'<div class="verify-banner"><span>Confirme seu e-mail para proteger sua conta'+(model.require_verified?' e liberar publicações e candidaturas':'')+'.</span>'+clicked("verify_resend",0,"Reenviar link")+'</div>':"";
-  app.innerHTML='<header><div class="top">'+brand+pilot+(user?'<div class="account"><span>'+esc(user.name)+' · '+roles[user.role]+'</span>'+clicked("logout",0,"Sair")+'</div>':"")+'</div></header>'+VookExperience.settings()+
+  app.innerHTML='<header><div class="top">'+brandHtml()+(rhOnly()?"":pilot)+(user?'<div class="account"><span>'+esc(user.name)+' · '+roles[user.role]+'</span>'+clicked("logout",0,"Sair")+'</div>':"")+'</div></header>'+VookExperience.settings()+
     (model.demo?'<div class="demo">Demonstração com dados fictícios. Use informações de teste.</div>':"")+verify+
     (tabs&&!model.mfa_pending?'<nav aria-label="Navegação principal"><div class="tabs">'+Object.entries(tabs).map(([key,label])=>
       '<button data-page="'+key+'" class="'+(key===page?"active":"")+'" '+(key===page?'aria-current="page"':"")+'>'+label+'</button>').join("")+'</div></nav>':"")+
@@ -233,7 +260,8 @@ async function act(action,data) {
   }
   lastResult=result;
   if(["login","register","logout"].includes(action)) { page="home";query="";selectedJob="";mode="employment";mfaStep=false;founderData=null; }
-  if(action==="register") page="profile";
+  if(action==="register") page=rhOnly()?"me":"profile";
+  if(action.startsWith("rh_")||action.startsWith("w_")) rhReset();
   if(action==="reset"){resetToken=null;history.replaceState(null,"","/app");}
   if(action==="password"){page="home";}
   if(action.startsWith("c_")||action.startsWith("l_")) founderData=null;
@@ -275,7 +303,7 @@ app.addEventListener("submit",async event=>{
   if(action==="profile") payload.visible=data.has("visible");
   if(action==="job") payload.urgent=data.has("urgent");
   if(action==="register") payload.accept=data.has("accept");
-  try{await gigPayload(action,data,payload);commercePayload(action,data,payload);await act(action,payload);}
+  try{await gigPayload(action,data,payload);commercePayload(action,data,payload);rhPayload(action,data,payload);await act(action,payload);}
   catch(error){flash(error.message);if(target) target.disabled=false;}
 });
 const passport=params.get("passaporte");

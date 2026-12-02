@@ -92,7 +92,7 @@
   }
 
   /** Reduz a foto para caber em 1 MB e prepara uma versão em tons de cinza com contraste ajustado para o OCR. */
-  async function prepare(file, limit = 1024 * 1024 - 20000) {
+  async function prepare(file, limit = 1024 * 1024 - 20000, withOcr = true) {
     const bmp = await bitmap(file);
     let blob = null;
     for (const [side, quality] of [[2000, .85], [1800, .75], [1500, .7], [1200, .65], [1000, .6]]) {
@@ -100,6 +100,7 @@
       if (blob && blob.size <= limit) break;
     }
     if (!blob || blob.size > limit) throw new Error("A foto ficou muito grande. Aproxime o documento ou use uma foto menor.");
+    if (!withOcr) { bmp.close?.(); return {blob}; }
     const canvas = draw(bmp, 2200), ctx = canvas.getContext("2d");
     const image = ctx.getImageData(0, 0, canvas.width, canvas.height), px = image.data;
     let lo = 255, hi = 0;

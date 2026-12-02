@@ -89,7 +89,7 @@ def consume_token(db, token, kind):
 # ---------------------------------------------------------------- limite de tentativas
 LIMITS = {  # escopo: (tentativas, janela em segundos)
     "login": (5, 900), "login_ip": (30, 900), "register": (10, 3600), "forgot": (5, 3600),
-    "lead": (10, 3600), "reset": (10, 3600), "mfa": (6, 900),
+    "lead": (10, 3600), "reset": (10, 3600), "mfa": (6, 900), "cv": (40, 3600), "claim": (8, 3600),
 }
 
 

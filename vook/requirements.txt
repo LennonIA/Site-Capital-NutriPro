@@ -1,4 +1,6 @@
 # Produção. O modo local de demonstração roda apenas com a biblioteca padrão do Python 3.11+.
 gunicorn==23.0.0
+# Leitura de PDF com texto (Python puro, sem custo)
+pypdf==6.17.0
 # Opcional: monitoramento de erros (ativo somente com SENTRY_DSN)
 sentry-sdk==2.19.2

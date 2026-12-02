@@ -1,4 +1,5 @@
 import tempfile, os, sqlite3
+os.environ['VOOK_MODE']='marketplace'
 from pathlib import Path
 import app, professions
 with tempfile.TemporaryDirectory() as tmp:

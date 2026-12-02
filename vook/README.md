@@ -1,4 +1,19 @@
-# Vook — Sua história abre portas.
+# Capital Nutri RH · Central de Inteligência de RH e Banco de Talentos
+
+Evolução do projeto Vook para uso interno da Capital Nutri e de seus clientes: recebe currículos por um **link público** (celular, sem conta), lê e organiza os perfis, mantém um **banco de talentos pesquisável em linguagem natural**, conduz **processos seletivos** (abertura de lojas, reposição, temporários) com **funil Kanban**, matching explicável, entrevistas e acompanhamento de colaboradores.
+O marketplace Vook original está **preservado e reservado** (Configurações → Módulos, ou `VOOK_MODE=marketplace`).
+
+- Portal público de currículos: `/` e `/curriculo` (também `?vaga=ID` para uma vaga pública)
+- Área da equipe: `/app` · Aviso de privacidade: `/legal/rh-aviso-de-privacidade`
+- **Diagnóstico completo, testes, sugestões e pendências: `docs/AUDITORIA-CAPITAL-NUTRI-RH.md`**
+
+Rodar localmente (Windows: `INICIAR-VOOK.bat`): `VOOK_DEMO=1 VOOK_DB=demo.sqlite python app.py` → http://127.0.0.1:8000 (dados fictícios; botões de acesso na tela de login).
+Testes do RH: `python test_rh.py` · `CHROMIUM_BIN=... python test_rh_browser.py` · `node test_contrast.js http://127.0.0.1:8000`.
+Leitura de currículos sem API paga: texto de PDF/Word (pypdf), OCR no servidor (Tesseract no Docker) ou OCR no navegador da equipe para fotos; revisão humana sempre possível.
+
+---
+
+## Vook (marketplace preservado) — Sua história abre portas.
 
 Plataforma brasileira de empregabilidade: **Vook Empregos**, **Vook Freelance** e **Vook Serviços**, com um único Vook ID.
 Versão **start-1.0.0 (Operação Start)** — preparada para piloto comercial. Profissionais usam de graça; empresas pagam por resultado.

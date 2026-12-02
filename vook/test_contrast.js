@@ -14,7 +14,7 @@ const audit=()=>{const rgb=s=>{const m=s.match(/rgba?\(([^)]+)\)/);if(!m)return 
  return out;};
 (async()=>{const b=await chromium.launch();const fails=[];let screens=0;
  for(const vp of [{width:1280,height:900},{width:390,height:844}]){const p=await (await b.newContext({viewport:vp})).newPage();
-  for(const path of ['/','/legal/politica-de-privacidade']){await p.goto(base+path);await p.waitForTimeout(500);screens++;fails.push(...(await p.evaluate(audit)).map(x=>path+' '+x));}
+  for(const path of ['/','/curriculo','/legal/politica-de-privacidade','/legal/rh-aviso-de-privacidade']){await p.goto(base+path);await p.waitForTimeout(500);screens++;fails.push(...(await p.evaluate(audit)).map(x=>path+' '+x));}
   for(const role of ['Empresa','Profissional','Administração']){await p.goto(base+'/app');await p.waitForTimeout(300);await p.getByRole('button',{name:role,exact:true}).click();await p.waitForTimeout(600);
    for(const t of await p.locator('nav .tabs button').allTextContents()){await p.locator('nav .tabs button',{hasText:t}).first().click();await p.waitForTimeout(400);
     await p.evaluate(()=>document.querySelectorAll('details').forEach(d=>d.open=true));screens++;fails.push(...(await p.evaluate(audit)).map(x=>role+'/'+t+' '+x));}

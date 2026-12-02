@@ -118,3 +118,22 @@ a.btn-link{display:inline-flex;align-items:center;min-height:44px;padding:9px 16
 .scan-read .muted{flex:1;min-width:200px}
 
 body:has(.wa-fab) main{padding-bottom:96px}
+
+/* Capital Nutri RH */
+.brand-box{display:inline-flex;background:#fff;border-radius:10px;padding:4px 10px;align-items:center}
+.brand-rh-logo{height:30px;width:auto;display:block;border:0;border-radius:0}
+.brand .rh-tag{margin-left:8px;font-weight:850;color:#10243A;background:#39FF88;border-radius:8px;padding:2px 9px;font-size:.9rem;align-self:center}
+.kanban{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity}
+.kcol{background:#DDE7F0;border-radius:16px;padding:12px;display:grid;gap:10px;align-content:start;scroll-snap-align:start;min-width:0}
+.kcol h3{font-size:1rem;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kcard{background:#fff;border:1px solid #c9d8e4;border-radius:14px;padding:12px;display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.kcard select{min-height:40px}
+.reasons{background:#EAF1F7;border-radius:12px;padding:8px 12px}
+.reasons p{color:#10243A}
+.bar{display:flex;align-items:center;gap:8px;min-width:140px}
+.bar i{display:block;height:10px;background:#16A36D;border-radius:6px;min-width:3px}
+.bar b{font-size:.9rem}
+.exp{border-top:1px dashed #c9d8e4;padding-top:8px}
+@media(max-width:620px){.kanban{grid-auto-columns:minmax(82%,1fr)}.brand-rh-logo{height:26px}}
+
+.bar progress{width:150px;height:10px;accent-color:#116747}

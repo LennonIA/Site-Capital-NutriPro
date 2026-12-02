@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 TMP = tempfile.TemporaryDirectory()
-os.environ.update(VOOK_DEMO="1", VOOK_LOG_REQUESTS="0", VOOK_DB=str(Path(TMP.name) / "t.sqlite"))
+os.environ.update(VOOK_DEMO="1", VOOK_MODE="marketplace", VOOK_LOG_REQUESTS="0", VOOK_DB=str(Path(TMP.name) / "t.sqlite"))
 sys.path.insert(0, str(ROOT))
 import app  # noqa: E402
 import backup  # noqa: E402
@@ -479,7 +479,7 @@ with tempfile.TemporaryDirectory() as tmp:
     app.initialize()
     with app.connect() as d:
         assert d.execute("SELECT name FROM users WHERE id=1").fetchone()[0] == "Usuário Antigo"
-        assert d.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 5
+        assert d.execute("SELECT count(*) FROM schema_migrations").fetchone()[0] == 6
         assert d.execute("SELECT created FROM jobs").fetchone()[0] > 0
     ok("Banco da versão anterior migrado preservando dados (migrações idempotentes)")
     archive = backup.create(app.DB, Path(tmp) / "bk")

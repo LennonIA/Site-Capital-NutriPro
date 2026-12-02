@@ -423,7 +423,7 @@ def main():
         port=sock.getsockname()[1]
         sock.close()
         base=f"http://127.0.0.1:{port}"
-        env={**os.environ,"PORT":str(port),"VOOK_DEMO":"1","VOOK_LOG_REQUESTS":"0","VOOK_DB":str(Path(tmp)/"test.sqlite")}
+        env={**os.environ,"PORT":str(port),"VOOK_DEMO":"1","VOOK_MODE":"marketplace","VOOK_LOG_REQUESTS":"0","VOOK_DB":str(Path(tmp)/"test.sqlite")}
         with subprocess.Popen([sys.executable,str(ROOT/"app.py")],env=env) as server:
             try:
                 for _ in range(60):

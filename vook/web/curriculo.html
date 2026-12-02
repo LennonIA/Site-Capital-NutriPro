@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10243A">
+<title>Capital Nutri RH · Envie seu currículo</title>
+<meta name="description" content="Envie seu currículo pelo celular para a Capital Nutri RH. Sem instalar aplicativo e sem criar conta.">
+<link rel="icon" href="/icon-rh.svg">
+<link rel="stylesheet" href="/landing.css">
+<link rel="stylesheet" href="/curriculo.css">
+<script src="/scan.js" defer></script>
+<script src="/curriculo.js" defer></script>
+</head>
+<body>
+<header class="lp-top">
+  <a class="lp-brand" href="/curriculo" aria-label="Capital Nutri RH"><img src="/capital-nutri-logo.png" alt="Capital Nutri"><span class="rh-tag">RH</span></a>
+  <a class="lp-link" href="/app">Área da equipe</a>
+</header>
+<main>
+<section class="hero hero-cv">
+  <div class="hero-inner">
+    <p class="eyebrow">Trabalhe com a Capital Nutri</p>
+    <h1>Envie seu currículo <span>pelo celular.</span></h1>
+    <p class="lead">Padarias, restaurantes, supermercados e indústrias de alimentos que atendemos estão contratando. Leva uns 3 minutos, não precisa instalar nada nem criar conta. Não tem currículo? Sem problema, você conta sua experiência aqui mesmo.</p>
+    <a class="btn btn-green" href="#form">Quero enviar meu currículo</a>
+  </div>
+</section>
+
+<section class="block form-block" id="form">
+  <form id="cv-form" novalidate>
+    <input type="hidden" name="opening">
+    <div class="hp" aria-hidden="true"><label>Não preencha<input name="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <fieldset class="step"><legend><span>1</span> Seus dados</legend>
+      <div class="grid2">
+        <label>Nome completo<input name="name" required maxlength="120" autocomplete="name"></label>
+        <label>WhatsApp com DDD<input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel" placeholder="(61) 99999-0000"></label>
+        <label>E-mail (opcional)<input name="email" type="email" maxlength="254" autocomplete="email"></label>
+        <label>Cidade<input name="city" required maxlength="80" autocomplete="address-level2"></label>
+        <label>Bairro<input name="neighborhood" maxlength="80"></label>
+      </div>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>2</span> Sua profissão</legend>
+      <label>Profissão principal<input name="primary_role" required maxlength="80" list="roles" autocomplete="off" placeholder="Ex.: padeiro, atendente, cozinheiro"></label>
+      <datalist id="roles"></datalist>
+      <div class="role-picker">
+        <label>Outras funções que você sabe fazer (opcional)<input id="role-search" type="search" autocomplete="off" placeholder="Digite e escolha: confeiteiro, caixa, chapeiro..."></label>
+        <div class="role-suggest" id="role-suggest" role="listbox" aria-label="Sugestões de funções"></div>
+        <div class="chips" id="role-chips" aria-live="polite"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>3</span> Sua experiência</legend>
+      <label>Conte um pouco da sua experiência<textarea name="experience_text" rows="4" maxlength="2500" placeholder="Onde trabalhou, o que fazia, por quanto tempo. Se nunca trabalhou na área, conte o que sabe fazer."></textarea></label>
+      <div id="exp-list"></div>
+      <button type="button" class="btn btn-light" id="add-exp">+ Adicionar uma experiência</button>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>4</span> Disponibilidade</legend>
+      <div class="grid2">
+        <label>Quando pode começar?<select name="availability" id="availability"></select></label>
+        <label>Pretensão salarial (opcional, em R$)<input name="salary" type="number" min="0" max="100000" inputmode="numeric"></label>
+      </div>
+      <label class="check"><input type="checkbox" name="temp_ok"> Aceito trabalhos temporários e diárias (cobrir faltas, eventos, períodos de pico)</label>
+      <label id="opening-wrap" hidden>Vaga de interesse (opcional)<select name="opening_pick" id="opening-pick"><option value="">Qualquer vaga com o meu perfil</option></select></label>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>5</span> Currículo</legend>
+      <p class="muted">PDF, Word ou foto do currículo, até 5 MB. Se for foto, deixe o documento reto e bem iluminado. Se não tiver currículo, pule esta parte.</p>
+      <div class="grid2">
+        <label>Escolher arquivo<input name="file" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*"></label>
+        <label>Ou fotografar agora<input name="camera" type="file" accept="image/*" capture="environment"></label>
+      </div>
+      <p class="muted" id="file-info" role="status"></p>
+    </fieldset>
+
+    <fieldset class="step"><legend><span>6</span> Autorização</legend>
+      <label class="check consent"><input type="checkbox" name="consent" required> <span>Autorizo a Capital Nutri RH a usar meus dados para analisar minha candidatura e entrar em contato por WhatsApp ou e-mail. Li o <a href="/legal/rh-aviso-de-privacidade" target="_blank" rel="noopener">aviso de privacidade</a>.</span></label>
+      <label class="check consent"><input type="checkbox" name="bank_consent"> <span><strong>Opcional:</strong> quero que meu currículo fique no banco de talentos para ser considerado em futuras vagas. Posso pedir a exclusão quando quiser.</span></label>
+    </fieldset>
+
+    <p class="error" role="alert" hidden></p>
+    <button class="btn btn-navy btn-big" type="submit">Enviar currículo</button>
+  </form>
+
+  <div class="done" hidden role="status">
+    <div class="done-icon" aria-hidden="true">✓</div>
+    <h2>Currículo enviado!</h2>
+    <p>Recebemos seus dados. Guarde seu protocolo:</p>
+    <p class="protocol" id="protocol"></p>
+    <p>Se surgir uma vaga com o seu perfil, entraremos em contato pelo WhatsApp informado.</p>
+    <div class="done-actions">
+      <a class="btn btn-green" data-wa hidden target="_blank" rel="noopener">Falar com a Capital Nutri RH</a>
+      <a class="btn btn-ghost-dark" href="/app?cadastro=worker">Criar conta para acompanhar (opcional)</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="lp-footer">
+  <p><strong data-brand>Capital Nutri RH</strong> · <span data-identity></span></p>
+  <nav aria-label="Documentos"><a href="/legal/rh-aviso-de-privacidade">Aviso de privacidade</a></nav>
+</footer>
+</body>
+</html>
