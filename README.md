@@ -115,3 +115,11 @@ Também:
 ## Testes realizados
 
 Verificado no navegador (desktop e celular) via servidor estático: navegação, menu, diagnóstico completo, simulador, jogo completo, triagem (etapas, validação, voltar) e tratamento de erro do envio. **O `local-server.js` não pôde ser executado nesta máquina (sem Node.js)** — rode `node local-server.js` e faça um envio de teste antes de publicar.
+
+## Banco de currículos (Fase 1)
+
+- **Candidatos:** `/curriculo` (link "Trabalhe conosco" no rodapé). Envio simples: nome, WhatsApp, cidade, função, experiência e PDF/DOCX/foto até 3 MB.
+- **Equipe:** `/admin/curriculos` (mesmo usuário e senha do painel `/admin`). Busca em linguagem natural, status, notas, WhatsApp com mensagens prontas (envio manual), download do arquivo, exclusão, CSV e limpeza de vencidos.
+- **Configuração (uma vez):** rodar `supabase-curriculos.sql` no SQL Editor do Supabase; na Vercel, ter `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_USER` e `ADMIN_PASS` (senha forte).
+- **Teste local:** `npm test` e `ADMIN_USER=x ADMIN_PASS=y npm run local` (grava em `data/`).
+- A Fase 1 não lê o conteúdo do arquivo; classifica pelo que o candidato preenche. Privacidade: texto em `public/privacidade.html#curriculos` (revisar com apoio jurídico).

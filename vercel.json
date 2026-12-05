@@ -14,6 +14,13 @@
   ],
   "rewrites": [
     { "source": "/admin", "destination": "/api/admin?route=page" },
+    { "source": "/admin/curriculos", "destination": "/api/admin?route=cv_page" },
+    { "source": "/api/admin/curriculos.csv", "destination": "/api/admin?route=cv_csv" },
+    { "source": "/api/admin/curriculos/purge", "destination": "/api/admin?route=cv_purge" },
+    { "source": "/api/admin/curriculos/:id/arquivo", "destination": "/api/admin?route=cv_file&id=:id" },
+    { "source": "/api/admin/curriculos/:id", "destination": "/api/admin?route=cv_item&id=:id" },
+    { "source": "/api/admin/curriculos", "destination": "/api/admin?route=cv_list" },
+    { "source": "/curriculo", "destination": "/curriculo.html" },
     { "source": "/api/admin/leads.csv", "destination": "/api/admin?route=csv" },
     { "source": "/api/admin/leads/:id", "destination": "/api/admin?route=update&id=:id" },
     { "source": "/api/admin/leads", "destination": "/api/admin?route=list" },

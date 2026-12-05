@@ -11,6 +11,8 @@ const fs = require('fs');
 const fsp = fs.promises;
 const path = require('path');
 const core = require('./lib/core');
+const cvh = require('./lib/cv-handlers');
+const { fileStore } = require('./lib/cv-store');
 
 const PORT = Number(process.env.PORT || 3000);
 const SITE_URL = (process.env.SITE_URL || `http://localhost:${PORT}`).replace(/\/$/, '');
@@ -22,6 +24,8 @@ const DATA_DIR = path.join(ROOT, 'data');
 const LEADS_FILE = path.join(DATA_DIR, 'leads.json');
 const ARTICLES_FILE = path.join(PUBLIC_DIR, 'insights', 'articles.json');
 const ADMIN_PAGE = path.join(ROOT, 'admin', 'index.html');
+const CV_PAGE = path.join(ROOT, 'admin', 'curriculos.html');
+const cvStore = fileStore(DATA_DIR);
 const HEADERS = core.securityHeaders(SITE_URL);
 
 const MIME = {
@@ -124,6 +128,34 @@ async function handleAdmin(req, res, url) {
   sendJSON(res, 404, { ok: false, error: 'Rota não encontrada.' });
 }
 
+/* ---------------- currículos ---------------- */
+function sendResult(res, r) {
+  if (r.json) return sendJSON(res, r.status, r.json);
+  send(res, r.status, r.body, { 'Cache-Control': 'no-store', ...r.headers });
+}
+async function handleCvSubmit(req, res) {
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+  let body;
+  try { body = JSON.parse(await readBody(req, 5 * 1024 * 1024)); } catch (e) { return sendJSON(res, e.status || 400, { ok: false, error: 'Requisição inválida.' }); }
+  sendResult(res, await cvh.submit(cvStore, body, ip, process.env.IP_HASH_SALT));
+}
+async function handleCvAdmin(req, res, url) {
+  if (!requireAdmin(req, res)) return;
+  const p = url.pathname;
+  if (p === '/admin/curriculos') return send(res, 200, await fsp.readFile(CV_PAGE), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+  let route, id;
+  let m;
+  if (p === '/api/admin/curriculos') route = 'cv_list';
+  else if (p === '/api/admin/curriculos.csv') route = 'cv_csv';
+  else if (p === '/api/admin/curriculos/purge') route = 'cv_purge';
+  else if ((m = p.match(/^\/api\/admin\/curriculos\/([^/]+)\/arquivo$/))) { route = 'cv_file'; id = m[1]; }
+  else if ((m = p.match(/^\/api\/admin\/curriculos\/([^/]+)$/))) { route = 'cv_item'; id = m[1]; }
+  else return sendJSON(res, 404, { ok: false, error: 'Rota não encontrada.' });
+  let body;
+  if (req.method === 'PATCH') { try { body = JSON.parse(await readBody(req)); } catch { return sendJSON(res, 400, { ok: false, error: 'JSON inválido.' }); } }
+  sendResult(res, await cvh.admin(cvStore, route, { method: req.method, id, query: Object.fromEntries(url.searchParams), body }));
+}
+
 /* ---------------- estáticos ---------------- */
 async function serveNotFound(res) {
   try { send(res, 404, await fsp.readFile(path.join(PUBLIC_DIR, '404.html')), { 'Content-Type': MIME['.html'] }); }
@@ -149,6 +181,9 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname === '/api/health') return sendJSON(res, 200, { ok: true, webhook: Boolean(NOTIFY_WEBHOOK_URL) });
     if (url.pathname === '/api/leads' && req.method === 'POST') return await handleCreateLead(req, res);
+    if (url.pathname === '/api/curriculos' && req.method === 'POST') return await handleCvSubmit(req, res);
+    if (url.pathname === '/admin/curriculos' || url.pathname.startsWith('/api/admin/curriculos')) return await handleCvAdmin(req, res, url);
+    if (url.pathname === '/curriculo') return await serveStatic(res, '/curriculo.html');
     if (url.pathname === '/admin' || url.pathname === '/admin/' || url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url);
     if (url.pathname === '/sitemap.xml') return send(res, 200, core.sitemapXML(await readJSONFile(ARTICLES_FILE, []), SITE_URL), { 'Content-Type': MIME['.xml'] });
     if (url.pathname === '/robots.txt') return send(res, 200, core.robotsTxt(SITE_URL), { 'Content-Type': MIME['.txt'] });
