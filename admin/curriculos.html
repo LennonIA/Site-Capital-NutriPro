@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Currículos · Capital Nutri</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    body { --ink: #0E1A33; --text: #3B4660; --muted: #6B7590; --line: #E3E8F1; --bg: #F5F8FC; --bg-soft: #F5F8FC; --kicker: #2E8A1E; --link: #1450C2; background: var(--bg); color: var(--text); }
+    .kpi { background: #fff; border: 1px solid var(--line); }
+    .adm-top { background: #fff; border-bottom: 1px solid var(--line); }
+    .adm-top .container { display: flex; align-items: center; gap: 12px; height: 64px; flex-wrap: wrap; }
+    .adm-top img { height: 44px; }
+    .adm-search { display: flex; gap: 10px; margin: 24px 0 8px; flex-wrap: wrap; }
+    .adm-search input { flex: 1 1 320px; font: inherit; padding: .8em 1em; border: 1.5px solid var(--line); border-radius: 12px; }
+    .adm-search select { font: inherit; padding: .7em; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+    .adm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+    .notice { font-size: .88rem; color: var(--muted); margin: 4px 0; }
+    .notice.warn { color: #8A5B00; background: #FFF5DD; padding: 8px 12px; border-radius: 10px; }
+    .cards { display: grid; gap: 12px; }
+    .cand { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; display: grid; gap: 8px; }
+    .cand h3 { margin: 0; font-size: 1.05rem; }
+    .cand small { color: var(--muted); display: block; }
+    .tags span { display: inline-block; background: var(--green-50); color: var(--green-700); font-weight: 700; font-size: .78rem; padding: .2em .65em; border-radius: 999px; margin: 2px 4px 2px 0; }
+    .tags span.flag { background: #E8F0FE; color: var(--blue-700); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions select, .actions textarea { font: inherit; padding: .4em .6em; border: 1px solid var(--line); border-radius: 8px; }
+    .actions textarea { width: 100%; }
+    .danger { color: #A8281D; }
+  </style>
+  <script src="/js/admin-curriculos.js" defer></script>
+</head>
+<body>
+<header class="adm-top"><div class="container"><img src="/assets/img/logo-capital-nutri.jpg" alt="Capital Nutri"><strong>Banco de currículos</strong>
+  <a class="btn btn-ghost btn-sm" style="margin-left:auto" href="/admin">Leads</a>
+  <a class="btn btn-ghost btn-sm" id="csv" href="/api/admin/curriculos.csv">Exportar CSV</a>
+  <button class="btn btn-ghost btn-sm" id="copy-link" type="button">Copiar link do formulário</button></div></header>
+<main class="container" style="padding-bottom:48px">
+  <form class="adm-search" id="search" role="search">
+    <input id="q" type="search" placeholder='Pesquise como falaria: "padeiro com 3 anos em Taguatinga disponível imediato"' aria-label="Buscar candidatos">
+    <select id="f-status" aria-label="Status"><option value="">Todos os status</option></select>
+    <button class="btn btn-primary btn-sm" type="submit">Buscar</button>
+  </form>
+  <p class="notice" id="interp"></p>
+  <p class="notice warn" id="ignored" hidden></p>
+  <div class="adm-kpis" id="kpis"></div>
+  <div class="cards" id="cards"><p>Carregando…</p></div>
+  <p class="notice" style="margin-top:20px">Dados pessoais: acesso restrito à equipe autorizada. A busca usa apenas o que o candidato informou (função, experiência, cidade, disponibilidade). Não filtramos por idade, sexo, religião, aparência ou outros critérios discriminatórios.
+    <button class="btn btn-ghost btn-sm" id="purge" type="button">Apagar currículos vencidos</button></p>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

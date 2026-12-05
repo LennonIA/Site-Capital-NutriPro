@@ -1,0 +1,3 @@
+OCR no aparelho (Vook Scan): tesseract.js 5.1.1 (Apache-2.0), tesseract.js-core (Apache-2.0) e dados de idioma
+portugues "best_int" do projeto tesseract-ocr/tessdata_best (Apache-2.0). Executa 100% no navegador do usuario, sem custo de API
+e sem enviar a imagem a terceiros. Carregado somente quando o usuario toca em "Ler dados do documento".

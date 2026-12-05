@@ -1,0 +1,26 @@
+# Render Blueprint. Plano Starter (disco persistente exige instância paga).
+services:
+  - type: web
+    name: vook
+    runtime: docker
+    rootDir: vook
+    plan: starter
+    region: oregon
+    healthCheckPath: /healthz
+    disk:
+      name: vook-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: VOOK_ENV
+        value: production
+      - key: VOOK_PUBLIC_URL
+        sync: false
+      - key: VOOK_ADMIN_EMAIL
+        sync: false
+      - key: VOOK_ADMIN_PASSWORD
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: VOOK_MAIL_FROM
+        sync: false

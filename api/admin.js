@@ -12,9 +12,12 @@ const fs = require('fs');
 const path = require('path');
 const core = require('../lib/core');
 const db = require('../lib/supabase');
+const { supabaseStore } = require('../lib/cv-store');
+const cvh = require('../lib/cv-handlers');
 
 // Fora de /public de propósito: a página só é entregue depois do login.
 const PAGE = path.join(process.cwd(), 'admin', 'index.html');
+const CV_PAGE = path.join(process.cwd(), 'admin', 'curriculos.html');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -32,7 +35,18 @@ module.exports = async (req, res) => {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       return res.status(200).send(fs.readFileSync(PAGE, 'utf8'));
     }
+    if (route === 'cv_page') {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      return res.status(200).send(fs.readFileSync(CV_PAGE, 'utf8'));
+    }
     if (!db.configured()) return res.status(503).json({ ok: false, error: 'Supabase não configurado.' });
+    if (route && route.startsWith('cv_')) {
+      let body = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+      const r = await cvh.admin(supabaseStore(), route, { method: req.method, id: req.query.id, query: req.query, body });
+      for (const [k, v] of Object.entries(r.headers || {})) res.setHeader(k, v);
+      return r.json ? res.status(r.status).json(r.json) : res.status(r.status).send(r.body);
+    }
     if (route === 'list' && req.method === 'GET') {
       return res.status(200).json({ ok: true, leads: await db.listLeads(core.MOMENTS), statuses: core.STATUSES });
     }
