@@ -34,6 +34,8 @@
     .cv-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; counter-reset: s; }
     .cv-steps li { counter-increment: s; background: var(--bg-soft); border-radius: 14px; padding: 12px 14px; font-size: .9rem; line-height: 1.4; }
     .cv-steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-600); color: #fff; font-weight: 800; font-size: .8rem; margin-right: 8px; }
+    .cv-hero .cv-nutri { max-width: 560px; margin: 20px auto 0; background: rgba(143,219,106,.12); border: 1px solid rgba(143,219,106,.35); border-radius: 16px; padding: 12px 16px; color: #E4F7D8; font-size: .95rem; text-align: left; }
+    .cv-nutri strong { color: #fff; }
     .cv-note { font-size: .88rem; background: #FFF8E6; border-radius: 12px; padding: 10px 12px; margin: 0 0 18px; color: #6B4E00; }
   </style>
   <script src="/js/curriculo.js" defer></script>
@@ -59,8 +61,9 @@
       <div class="cv-place"><span aria-hidden="true">🍕</span>Pizzarias, bares e mais</div>
     </div>
     <div class="cv-roles" aria-label="Exemplos de funções">
-      <span>Padeiro</span><span>Confeiteiro</span><span>Cozinheiro</span><span>Auxiliar de cozinha</span><span>Atendente</span><span>Chapeiro</span><span>Garçom</span><span>Açougueiro</span><span>Repositor</span><span>Operador de caixa</span><span>Auxiliar de produção</span><span>Gerente</span>
+      <span>Padeiro</span><span>Confeiteiro</span><span>Cozinheiro</span><span>Auxiliar de cozinha</span><span>Atendente</span><span>Chapeiro</span><span>Garçom</span><span>Açougueiro</span><span>Repositor</span><span>Operador de caixa</span><span>Auxiliar de produção</span><span>Nutricionista</span><span>Técnico em nutrição</span><span>Gerente</span>
     </div>
+    <p class="cv-nutri"><span aria-hidden="true">🥗</span> <strong>Você é Nutricionista ou Técnico(a) em Nutrição?</strong> A própria Capital Nutri também pode abrir vagas para essas funções. Envie seu currículo e entre no banco de talentos.</p>
   </section>
 
   <div class="cv-card light-surface">
