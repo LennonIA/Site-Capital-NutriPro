@@ -22,7 +22,9 @@ create table if not exists public.candidatos (
   arquivo_nome  text,
   arquivo_tipo  text,
   notas         text not null default '',
-  ip_hash       text
+  ip_hash       text,
+  termo_versao  text,
+  consentimento_em timestamptz
 );
 
 create index if not exists candidatos_criado_idx on public.candidatos (criado_em desc);
