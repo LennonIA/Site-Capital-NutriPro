@@ -125,3 +125,23 @@ test('consentimento: grava versão do termo e data; purga automática só apaga 
   assert.equal(await h.purgeExpired(store), 1);
   assert.equal((await store.list()).length, 1);
 });
+
+test('aviso: mensagem mínima, canais configurados e falha não derruba o envio', async () => {
+  const { buildMessage, notifyNewCandidate } = require('../lib/cv-notify');
+  const store = fileStore(null);
+  await h.submit(store, base({ email: 'maria@x.com' }), 'n1', 's');
+  const row = (await store.list())[0];
+  const msg = buildMessage(row);
+  assert.ok(msg.includes('Maria (Taguatinga/DF)') && msg.includes(row.id) && msg.includes('Padeiro'));
+  assert.ok(!msg.includes('99863') && !msg.includes('maria@x.com') && !msg.includes('da Silva'));
+  const calls = [];
+  const ok = async (url, opt) => { calls.push(url); return { ok: true }; };
+  assert.deepEqual(await notifyNewCandidate(row, {}, ok), {});
+  const both = { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '-100', CALLMEBOT_PHONE: '5561998634119', CALLMEBOT_APIKEY: 'k' };
+  assert.deepEqual(await notifyNewCandidate(row, both, ok), { telegram: 'ok', whatsapp: 'ok' });
+  assert.ok(calls[0].startsWith('https://api.telegram.org/bott/sendMessage'));
+  const bad = async () => { throw new Error('rede'); };
+  assert.deepEqual(await notifyNewCandidate(row, both, bad), { telegram: 'falhou', whatsapp: 'falhou' });
+  const r = await h.submit(fileStore(null), base(), 'n2', 's', async () => { throw new Error('x'); });
+  assert.equal(r.status, 201);
+});

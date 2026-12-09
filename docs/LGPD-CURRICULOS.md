@@ -28,3 +28,8 @@ Troque `ADMIN_PASS`, avise o responsável da empresa na hora e, se houver risco 
 ## Pendências recomendadas
 - Nomear formalmente um(a) encarregado(a) de dados (pessoa) e publicar o nome no termo.
 - Revisão jurídica dos textos e, se for compartilhar currículos com muitas empresas, contrato simples com cada empresa-cliente sobre uso dos dados (só para seleção, sem repasse).
+
+## Aviso de currículo novo (Telegram / WhatsApp)
+- A mensagem leva só: primeiro nome, cidade, função, protocolo e o link do painel. **Telefone, e-mail e arquivo nunca vão no aviso.**
+- Mantenha o grupo do Telegram só com a equipe autorizada. Quem sair da equipe sai do grupo.
+- Configuração na Vercel: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` e, opcional, `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY`.
