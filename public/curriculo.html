@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/styles.css">
   <style>
-    .cv-wrap { max-width: 640px; margin: 0 auto; padding: 32px 0 64px; }
+    .cv-wrap { max-width: 680px; margin: 0 auto; padding: 32px 0 64px; }
     .cv-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: clamp(18px, 4vw, 32px); box-shadow: var(--shadow-sm); }
     .cv-card h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 8px; }
     .cv-row { display: grid; grid-template-columns: 1fr 90px; gap: 12px; }
@@ -22,6 +22,21 @@
     .cv-ok { text-align: center; padding: 24px 0; }
     .cv-ok h2 { margin: 0 0 8px; }
     .hp { position: absolute; left: -9999px; }
+    .cv-hero { text-align: center; padding: 8px 0 24px; }
+    .cv-hero h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); margin: 0 0 12px; color: #fff; }
+    .cv-hero p { color: #C5D3EF; max-width: 560px; margin: 0 auto; font-size: 1.05rem; }
+    .cv-hero .kicker { color: #8FDB6A; }
+    .cv-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 24px 0 8px; }
+    .cv-place { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 14px 8px; text-align: center; color: #fff; font-weight: 700; font-size: .92rem; }
+    .cv-place span { display: block; font-size: 2rem; line-height: 1.2; margin-bottom: 4px; }
+    .cv-roles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 0; }
+    .cv-roles span { background: rgba(143,219,106,.15); color: #CFF3B8; border-radius: 999px; padding: .3em .8em; font-size: .85rem; font-weight: 600; }
+    .cv-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; counter-reset: s; }
+    .cv-steps li { counter-increment: s; background: var(--bg-soft); border-radius: 14px; padding: 12px 14px; font-size: .9rem; line-height: 1.4; }
+    .cv-steps li::before { content: counter(s); display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-600); color: #fff; font-weight: 800; font-size: .8rem; margin-right: 8px; }
+    .cv-hero .cv-nutri { max-width: 560px; margin: 20px auto 0; background: rgba(143,219,106,.12); border: 1px solid rgba(143,219,106,.35); border-radius: 16px; padding: 12px 16px; color: #E4F7D8; font-size: .95rem; text-align: left; }
+    .cv-nutri strong { color: #fff; }
+    .cv-note { font-size: .88rem; background: #FFF8E6; border-radius: 12px; padding: 10px 12px; margin: 0 0 18px; color: #6B4E00; }
   </style>
   <script src="/js/curriculo.js" defer></script>
 </head>
@@ -33,10 +48,32 @@
   </div>
 </header>
 <main class="container cv-wrap">
-  <div class="cv-card light-surface">
+  <section class="cv-hero">
     <p class="kicker">Trabalhe conosco</p>
-    <h1>Envie seu currículo</h1>
-    <p>Leva 2 minutos. Seu currículo entra no banco de talentos da Capital Nutri e fica disponível para empresas de alimentação (padarias, restaurantes, indústrias) que estão contratando.</p>
+    <h1>Procurando emprego no ramo de alimentação?</h1>
+    <p>Envie seu currículo <strong>uma vez só</strong> e entre no nosso banco de talentos. Quando uma padaria, restaurante, lanchonete ou mercado que atendemos abrir vaga com o seu perfil, chamamos você pelo WhatsApp.</p>
+    <div class="cv-places" aria-label="Onde você pode trabalhar">
+      <div class="cv-place"><span aria-hidden="true">🥖</span>Padarias e confeitarias</div>
+      <div class="cv-place"><span aria-hidden="true">🍽️</span>Restaurantes</div>
+      <div class="cv-place"><span aria-hidden="true">🍔</span>Lanchonetes e hamburguerias</div>
+      <div class="cv-place"><span aria-hidden="true">🛒</span>Mercados e supermercados</div>
+      <div class="cv-place"><span aria-hidden="true">🏭</span>Indústrias de alimentos</div>
+      <div class="cv-place"><span aria-hidden="true">🍕</span>Pizzarias, bares e mais</div>
+    </div>
+    <div class="cv-roles" aria-label="Exemplos de funções">
+      <span>Padeiro</span><span>Confeiteiro</span><span>Cozinheiro</span><span>Auxiliar de cozinha</span><span>Atendente</span><span>Chapeiro</span><span>Garçom</span><span>Açougueiro</span><span>Repositor</span><span>Operador de caixa</span><span>Auxiliar de produção</span><span>Nutricionista</span><span>Técnico em nutrição</span><span>Gerente</span>
+    </div>
+    <p class="cv-nutri"><span aria-hidden="true">🥗</span> <strong>Você é Nutricionista ou Técnico(a) em Nutrição?</strong> A própria Capital Nutri também pode abrir vagas para essas funções. Envie seu currículo e entre no banco de talentos.</p>
+  </section>
+
+  <div class="cv-card light-surface">
+    <h2 style="margin:0 0 8px;font-size:1.5rem">Envie seu currículo</h2>
+    <p class="cv-note"><strong>Importante:</strong> este cadastro é para <strong>vagas em geral</strong> no ramo de alimentação, não para uma vaga específica. Você escolhe a função que procura e nós avisamos quando surgir uma oportunidade compatível.</p>
+    <ol class="cv-steps">
+      <li><strong>Preencha</strong> seus dados e a função que procura</li>
+      <li><strong>Anexe</strong> seu currículo (ou conte sua experiência)</li>
+      <li><strong>Aguarde</strong> nosso contato pelo WhatsApp quando houver vaga</li>
+    </ol>
 
     <form id="cv-form" novalidate>
       <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
