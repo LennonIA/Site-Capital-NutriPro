@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trabalhe conosco · Capital Nutri</title>
+  <meta name="description" content="Envie seu currículo para o banco de talentos da Capital Nutri e das empresas de alimentação que atendemos.">
+  <meta name="theme-color" content="#0B3A8C">
+  <link rel="canonical" href="/curriculo">
+  <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/styles.css">
+  <style>
+    .cv-wrap { max-width: 640px; margin: 0 auto; padding: 32px 0 64px; }
+    .cv-card { background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: clamp(18px, 4vw, 32px); box-shadow: var(--shadow-sm); }
+    .cv-card h1 { font-size: clamp(1.6rem, 4vw, 2.2rem); margin: 0 0 8px; }
+    .cv-row { display: grid; grid-template-columns: 1fr 90px; gap: 12px; }
+    .cv-check { display: flex; gap: 10px; align-items: flex-start; margin: 10px 0; font-size: .92rem; line-height: 1.45; }
+    .cv-check input { width: 20px; height: 20px; margin-top: 2px; flex: none; }
+    .cv-ok { text-align: center; padding: 24px 0; }
+    .cv-ok h2 { margin: 0 0 8px; }
+    .hp { position: absolute; left: -9999px; }
+  </style>
+  <script src="/js/curriculo.js" defer></script>
+</head>
+<body>
+<header class="site-header scrolled">
+  <div class="container header-inner">
+    <a class="brand" href="/"><img src="/assets/img/logo-capital-nutri.png" alt="Capital Nutri — Soluções em alimentação" width="640" height="314"></a>
+    <a href="/" class="btn btn-ghost btn-sm" style="margin-left:auto">Voltar ao site</a>
+  </div>
+</header>
+<main class="container cv-wrap">
+  <div class="cv-card light-surface">
+    <p class="kicker">Trabalhe conosco</p>
+    <h1>Envie seu currículo</h1>
+    <p>Leva 2 minutos. Seu currículo entra no banco de talentos da Capital Nutri e fica disponível para empresas de alimentação (padarias, restaurantes, indústrias) que estão contratando.</p>
+
+    <form id="cv-form" novalidate>
+      <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      <label class="field"><span>Nome completo *</span><input name="nome" autocomplete="name" maxlength="100" required></label>
+      <label class="field"><span>WhatsApp com DDD *</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(61) 99999-9999" maxlength="20" required></label>
+      <div class="cv-row">
+        <label class="field"><span>Cidade *</span><input name="cidade" autocomplete="address-level2" maxlength="80" required></label>
+        <label class="field"><span>UF</span><input name="uf" maxlength="2" autocomplete="address-level1" placeholder="DF"></label>
+      </div>
+      <label class="field"><span>Qual função você procura? *</span>
+        <input name="cargo1" list="cv-roles" placeholder="Ex.: Padeiro, Cozinheiro, Auxiliar de produção" maxlength="60" required autocomplete="off">
+        <datalist id="cv-roles"></datalist>
+      </label>
+      <label class="field"><span>Outras funções que você sabe fazer</span><input name="cargos2" placeholder="Separe por vírgula. Ex.: Confeiteiro, Salgadeiro" maxlength="150"><small>Opcional.</small></label>
+      <label class="field"><span>Tempo de experiência na função</span>
+        <select name="anos"><option value="">Selecione</option><option value="0">Sem experiência</option><option value="1">Até 1 ano</option><option value="2">2 anos</option><option value="3">3 anos</option><option value="5">5 anos</option><option value="8">8 anos</option><option value="10">10 anos ou mais</option></select>
+      </label>
+      <label class="field"><span>Onde já trabalhou?</span><input name="empresas" maxlength="400" placeholder="Ex.: Padaria Pão Quente, Restaurante Sabor Caseiro"><small>Opcional, mas ajuda a encontrarmos a vaga certa.</small></label>
+      <label class="cv-check"><input type="checkbox" name="imediato"> Posso começar imediatamente</label>
+      <label class="cv-check"><input type="checkbox" name="temporario"> Aceito trabalho temporário / diárias</label>
+
+      <label class="field" style="margin-top:14px"><span>Seu currículo (PDF, Word ou foto)</span>
+        <input type="file" name="arquivo" accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+        <small>Até 3 MB. Não tem currículo? Sem problema: conte sua experiência abaixo.</small>
+      </label>
+      <label class="field"><span>Conte um pouco da sua experiência</span><textarea name="resumo" rows="3" maxlength="1200" placeholder="Opcional se você anexar o currículo."></textarea></label>
+
+      <label class="cv-check"><input type="checkbox" name="consentimento" required> <span>Concordo que a Capital Nutri use meus dados e currículo para avaliar minha candidatura e entrar em contato, conforme a <a href="/privacidade.html#curriculos" target="_blank" rel="noopener">política de privacidade</a>. *</span></label>
+      <label class="cv-check"><input type="checkbox" name="bancoTalentos"> <span>Quero permanecer no banco de talentos por até 2 anos e ser lembrado(a) para outras vagas, inclusive de empresas parceiras.</span></label>
+
+      <p class="field-error" id="cv-error" role="alert"></p>
+      <button class="btn btn-primary btn-lg" type="submit" id="cv-send" style="width:100%;margin-top:8px">Enviar meu currículo</button>
+    </form>
+
+    <div class="cv-ok" id="cv-ok" hidden>
+      <h2>Recebemos seu currículo! 🎉</h2>
+      <p>Obrigado, <strong id="cv-ok-nome"></strong>. Se surgir uma vaga com o seu perfil, chamamos você pelo WhatsApp.</p>
+      <p><small>Protocolo: <strong id="cv-ok-id"></strong></small></p>
+      <a href="/" class="btn btn-ghost">Voltar ao site</a>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
