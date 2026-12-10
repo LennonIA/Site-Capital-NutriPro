@@ -3,6 +3,7 @@
 
 const { supabaseStore } = require('../lib/cv-store');
 const { submit } = require('../lib/cv-handlers');
+const { notifyNewCandidate } = require('../lib/cv-notify');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -13,7 +14,7 @@ module.exports = async (req, res) => {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   try {
-    const r = await submit(store, body, ip, process.env.IP_HASH_SALT);
+    const r = await submit(store, body, ip, process.env.IP_HASH_SALT, notifyNewCandidate);
     return res.status(r.status).json(r.json);
   } catch (e) {
     console.error('[curriculos] falha ao salvar:', e.message);

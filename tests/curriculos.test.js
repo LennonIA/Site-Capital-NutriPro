@@ -7,7 +7,7 @@ const h = require('../lib/cv-handlers');
 
 const pdf = (extra = '') => Buffer.from(`%PDF-1.4\n1 0 obj<<>>endobj\n${extra}\ntrailer<<>>\n%%EOF\n`, 'latin1');
 const b64 = (b) => b.toString('base64');
-const base = (o = {}) => ({ nome: 'Maria da Silva', whatsapp: '(61) 99863-4119', cidade: 'Taguatinga', uf: 'df', cargos: ['padeira'], anos: '4', empresas: 'Padaria Pão Quente', imediato: true, consentimento: true, arquivo: { dados: b64(pdf()) }, ...o });
+const base = (o = {}) => ({ nome: 'Maria da Silva', whatsapp: '(61) 99863-4119', cidade: 'Taguatinga', uf: 'df', cargos: ['padeira'], anos: '4', empresas: 'Padaria Pão Quente', imediato: true, consentimento: true, maiorIdade: true, arquivo: { dados: b64(pdf()) }, ...o });
 
 test('canonRole: feminino, plural, alias e fora do catálogo', () => {
   assert.equal(cv.canonRole('padeira'), 'Padeiro');
@@ -21,6 +21,7 @@ test('validação: obrigatórios e telefone', () => {
   for (const k of ['nome', 'whatsapp', 'cidade', 'cargos', 'consentimento']) assert.ok(errors[k], k);
   assert.ok(cv.validateCandidate(base({ whatsapp: '123' })).errors.whatsapp);
   assert.ok(cv.validateCandidate(base({ consentimento: false })).errors.consentimento);
+  assert.ok(cv.validateCandidate(base({ maiorIdade: false })).errors.maiorIdade);
   const ok = cv.validateCandidate(base({ whatsapp: '+55 61 99863-4119' }));
   assert.deepEqual(ok.errors, {});
   assert.equal(ok.cand.whatsapp, '61998634119');
@@ -111,4 +112,36 @@ test('busca: "em <cidade>" desconhecida não devolve candidatos de outras cidade
   assert.equal(cv.search(rows, 'padeiro em Ceilândia').results.length, 0);
   assert.equal(cv.search(rows, 'padeiro em Taguatinga').results.length, 1);
   assert.equal(cv.search(rows, 'trabalhou em padaria').results.length, 1);
+});
+
+test('consentimento: grava versão do termo e data; purga automática só apaga vencidos', async () => {
+  const store = fileStore(null);
+  await h.submit(store, base(), 'k1', 's');
+  await h.submit(store, base({ nome: 'Pedro Alves Lima' }), 'k2', 's');
+  const [a, b] = await store.list();
+  assert.equal(a.termo_versao, cv.TERMO_VERSAO);
+  assert.ok(a.consentimento_em);
+  await store.update(b.id, { expira_em: '2000-01-01T00:00:00Z' });
+  assert.equal(await h.purgeExpired(store), 1);
+  assert.equal((await store.list()).length, 1);
+});
+
+test('aviso: mensagem mínima, canais configurados e falha não derruba o envio', async () => {
+  const { buildMessage, notifyNewCandidate } = require('../lib/cv-notify');
+  const store = fileStore(null);
+  await h.submit(store, base({ email: 'maria@x.com' }), 'n1', 's');
+  const row = (await store.list())[0];
+  const msg = buildMessage(row);
+  assert.ok(msg.includes('Maria (Taguatinga/DF)') && msg.includes(row.id) && msg.includes('Padeiro'));
+  assert.ok(!msg.includes('99863') && !msg.includes('maria@x.com') && !msg.includes('da Silva'));
+  const calls = [];
+  const ok = async (url, opt) => { calls.push(url); return { ok: true }; };
+  assert.deepEqual(await notifyNewCandidate(row, {}, ok), {});
+  const both = { TELEGRAM_BOT_TOKEN: 't', TELEGRAM_CHAT_ID: '-100', CALLMEBOT_PHONE: '5561998634119', CALLMEBOT_APIKEY: 'k' };
+  assert.deepEqual(await notifyNewCandidate(row, both, ok), { telegram: 'ok', whatsapp: 'ok' });
+  assert.ok(calls[0].startsWith('https://api.telegram.org/bott/sendMessage'));
+  const bad = async () => { throw new Error('rede'); };
+  assert.deepEqual(await notifyNewCandidate(row, both, bad), { telegram: 'falhou', whatsapp: 'falhou' });
+  const r = await h.submit(fileStore(null), base(), 'n2', 's', async () => { throw new Error('x'); });
+  assert.equal(r.status, 201);
 });

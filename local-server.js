@@ -12,6 +12,7 @@ const fsp = fs.promises;
 const path = require('path');
 const core = require('./lib/core');
 const cvh = require('./lib/cv-handlers');
+const { notifyNewCandidate } = require('./lib/cv-notify');
 const { fileStore } = require('./lib/cv-store');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -137,7 +138,7 @@ async function handleCvSubmit(req, res) {
   const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
   let body;
   try { body = JSON.parse(await readBody(req, 5 * 1024 * 1024)); } catch (e) { return sendJSON(res, e.status || 400, { ok: false, error: 'Requisição inválida.' }); }
-  sendResult(res, await cvh.submit(cvStore, body, ip, process.env.IP_HASH_SALT));
+  sendResult(res, await cvh.submit(cvStore, body, ip, process.env.IP_HASH_SALT, notifyNewCandidate));
 }
 async function handleCvAdmin(req, res, url) {
   if (!requireAdmin(req, res)) return;

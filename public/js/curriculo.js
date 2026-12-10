@@ -29,7 +29,7 @@
       nome: fd.get('nome'), whatsapp: fd.get('whatsapp'), cidade: fd.get('cidade'), uf: fd.get('uf'),
       cargos, anos: fd.get('anos'), empresas: fd.get('empresas'), resumo: fd.get('resumo'),
       imediato: form.imediato.checked, temporario: form.temporario.checked,
-      consentimento: form.consentimento.checked, bancoTalentos: form.bancoTalentos.checked,
+      consentimento: form.consentimento.checked, maiorIdade: form.maiorIdade.checked, bancoTalentos: form.bancoTalentos.checked,
     };
     btn.disabled = true; btn.textContent = 'Enviando…';
     try {
