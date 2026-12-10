@@ -26,7 +26,7 @@ Este guia é operacional. **Não substitui a revisão de um(a) advogado(a)**; le
 Troque `ADMIN_PASS`, avise o responsável da empresa na hora e, se houver risco relevante aos candidatos, comunique os titulares e a ANPD. Procure o(a) advogado(a).
 
 ## Pendências recomendadas
-- Nomear formalmente um(a) encarregado(a) de dados (pessoa) e publicar o nome no termo.
+- Encarregado(a) de dados: Lennon Soares (nome já publicado no termo). Formalize a nomeação por escrito (um documento simples assinado pela empresa).
 - Revisão jurídica dos textos e, se for compartilhar currículos com muitas empresas, contrato simples com cada empresa-cliente sobre uso dos dados (só para seleção, sem repasse).
 
 ## Aviso de currículo novo (Telegram / WhatsApp)
