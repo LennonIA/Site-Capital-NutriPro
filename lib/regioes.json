@@ -1,0 +1,5 @@
+{
+  "df": ["Água Quente", "Águas Claras", "Arapoanga", "Arniqueira", "Brazlândia", "Candangolândia", "Ceilândia", "Cruzeiro", "Fercal", "Gama", "Guará", "Itapoã", "Jardim Botânico", "Lago Norte", "Lago Sul", "Núcleo Bandeirante", "Paranoá", "Park Way", "Planaltina", "Plano Piloto", "Recanto das Emas", "Riacho Fundo", "Riacho Fundo II", "Samambaia", "Santa Maria", "São Sebastião", "SCIA/Estrutural", "SIA", "Sobradinho", "Sobradinho II", "Sol Nascente/Pôr do Sol", "Sudoeste/Octogonal", "Taguatinga", "Varjão", "Vicente Pires"],
+  "aliasesDf": { "Brasília": "Plano Piloto", "Asa Sul": "Plano Piloto", "Asa Norte": "Plano Piloto", "Estrutural": "SCIA/Estrutural", "Sudoeste": "Sudoeste/Octogonal", "Octogonal": "Sudoeste/Octogonal", "Sol Nascente": "Sol Nascente/Pôr do Sol", "Pôr do Sol": "Sol Nascente/Pôr do Sol" },
+  "entorno": ["Abadiânia", "Alexânia", "Água Fria de Goiás", "Águas Lindas de Goiás", "Cidade Ocidental", "Cocalzinho de Goiás", "Corumbá de Goiás", "Cristalina", "Formosa", "Luziânia", "Novo Gama", "Padre Bernardo", "Planaltina de Goiás", "Santo Antônio do Descoberto", "Valparaíso de Goiás"]
+}

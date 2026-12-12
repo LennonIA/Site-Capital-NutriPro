@@ -145,3 +145,14 @@ test('aviso: mensagem mínima, canais configurados e falha não derruba o envio'
   const r = await h.submit(fileStore(null), base(), 'n2', 's', async () => { throw new Error('x'); });
   assert.equal(r.status, 201);
 });
+
+test('região administrativa: DF exige RA válida, aceita apelidos e fora do DF segue livre', () => {
+  const fs = require('node:fs');
+  assert.equal(cv.validateCandidate(base({ cidade: 'Brasília', uf: 'DF' })).cand.cidade, 'Plano Piloto');
+  assert.equal(cv.validateCandidate(base({ cidade: 'taguatinga', uf: 'df' })).cand.cidade, 'Taguatinga');
+  assert.ok(cv.validateCandidate(base({ cidade: 'Bairro Inventado', uf: 'DF' })).errors.cidade);
+  assert.equal(cv.validateCandidate(base({ cidade: 'Valparaíso de Goiás', uf: 'GO' })).errors.cidade, undefined);
+  const html = fs.readFileSync(require('node:path').join(__dirname, '..', 'public', 'curriculo.html'), 'utf8');
+  const r = require('../lib/regioes.json');
+  for (const n of [...r.df, ...r.entorno]) assert.ok(html.includes(`value="${n}"`), `falta no formulário: ${n}`);
+});

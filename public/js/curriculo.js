@@ -17,16 +17,30 @@
     r.readAsDataURL(f);
   });
 
+  const outra = $('#cv-outra');
+  form.local.addEventListener('change', () => {
+    const isOutra = form.local.value === '__outra';
+    outra.hidden = !isOutra;
+    form.cidade.required = isOutra; form.uf.required = isOutra;
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     err.textContent = '';
     const fd = new FormData(form);
+    const opt = form.local.selectedOptions[0];
+    let cidade, uf;
+    if (!form.local.value) { err.textContent = 'Escolha a região onde você mora.'; form.local.focus(); return; }
+    if (form.local.value === '__outra') {
+      cidade = String(fd.get('cidade') || '').trim(); uf = String(fd.get('uf') || '').trim();
+      if (!cidade || uf.length !== 2) { err.textContent = 'Informe a cidade e a UF (2 letras).'; return; }
+    } else { cidade = form.local.value; uf = opt.dataset.uf; }
     const f = form.arquivo.files[0];
     if (f && f.size > MAX) { err.textContent = 'O arquivo passa de 3 MB. Envie um PDF menor ou uma foto.'; return; }
     const cargos = [fd.get('cargo1'), ...String(fd.get('cargos2') || '').split(/[,;]/)].map((s) => String(s || '').trim()).filter(Boolean);
     const body = {
       website: fd.get('website'), elapsedMs: Date.now() - t0,
-      nome: fd.get('nome'), whatsapp: fd.get('whatsapp'), cidade: fd.get('cidade'), uf: fd.get('uf'),
+      nome: fd.get('nome'), whatsapp: fd.get('whatsapp'), cidade, uf,
       cargos, anos: fd.get('anos'), empresas: fd.get('empresas'), resumo: fd.get('resumo'),
       imediato: form.imediato.checked, temporario: form.temporario.checked,
       consentimento: form.consentimento.checked, maiorIdade: form.maiorIdade.checked, bancoTalentos: form.bancoTalentos.checked,
