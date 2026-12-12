@@ -79,10 +79,71 @@
       <div class="hp" aria-hidden="true"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
       <label class="field"><span>Nome completo *</span><input name="nome" autocomplete="name" maxlength="100" required></label>
       <label class="field"><span>WhatsApp com DDD *</span><input name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="(61) 99999-9999" maxlength="20" required></label>
-      <div class="cv-row">
-        <label class="field"><span>Cidade *</span><input name="cidade" autocomplete="address-level2" maxlength="80" required></label>
-        <label class="field"><span>UF</span><input name="uf" maxlength="2" autocomplete="address-level1" placeholder="DF"></label>
-      </div>
+      <label class="field"><span>Onde você mora? *</span>
+          <select name="local" required>
+            <option value="">Selecione sua região</option>
+            <optgroup label="Distrito Federal (região administrativa)">
+              <option value="Água Quente" data-uf="DF">Água Quente</option>
+              <option value="Águas Claras" data-uf="DF">Águas Claras</option>
+              <option value="Arapoanga" data-uf="DF">Arapoanga</option>
+              <option value="Arniqueira" data-uf="DF">Arniqueira</option>
+              <option value="Brazlândia" data-uf="DF">Brazlândia</option>
+              <option value="Candangolândia" data-uf="DF">Candangolândia</option>
+              <option value="Ceilândia" data-uf="DF">Ceilândia</option>
+              <option value="Cruzeiro" data-uf="DF">Cruzeiro</option>
+              <option value="Fercal" data-uf="DF">Fercal</option>
+              <option value="Gama" data-uf="DF">Gama</option>
+              <option value="Guará" data-uf="DF">Guará</option>
+              <option value="Itapoã" data-uf="DF">Itapoã</option>
+              <option value="Jardim Botânico" data-uf="DF">Jardim Botânico</option>
+              <option value="Lago Norte" data-uf="DF">Lago Norte</option>
+              <option value="Lago Sul" data-uf="DF">Lago Sul</option>
+              <option value="Núcleo Bandeirante" data-uf="DF">Núcleo Bandeirante</option>
+              <option value="Paranoá" data-uf="DF">Paranoá</option>
+              <option value="Park Way" data-uf="DF">Park Way</option>
+              <option value="Planaltina" data-uf="DF">Planaltina</option>
+              <option value="Plano Piloto" data-uf="DF">Plano Piloto (Asa Sul, Asa Norte, Brasília)</option>
+              <option value="Recanto das Emas" data-uf="DF">Recanto das Emas</option>
+              <option value="Riacho Fundo" data-uf="DF">Riacho Fundo</option>
+              <option value="Riacho Fundo II" data-uf="DF">Riacho Fundo II</option>
+              <option value="Samambaia" data-uf="DF">Samambaia</option>
+              <option value="Santa Maria" data-uf="DF">Santa Maria</option>
+              <option value="São Sebastião" data-uf="DF">São Sebastião</option>
+              <option value="SCIA/Estrutural" data-uf="DF">SCIA/Estrutural</option>
+              <option value="SIA" data-uf="DF">SIA</option>
+              <option value="Sobradinho" data-uf="DF">Sobradinho</option>
+              <option value="Sobradinho II" data-uf="DF">Sobradinho II</option>
+              <option value="Sol Nascente/Pôr do Sol" data-uf="DF">Sol Nascente/Pôr do Sol</option>
+              <option value="Sudoeste/Octogonal" data-uf="DF">Sudoeste/Octogonal</option>
+              <option value="Taguatinga" data-uf="DF">Taguatinga</option>
+              <option value="Varjão" data-uf="DF">Varjão</option>
+              <option value="Vicente Pires" data-uf="DF">Vicente Pires</option>
+            </optgroup>
+            <optgroup label="Entorno do DF (Goiás)">
+              <option value="Abadiânia" data-uf="GO">Abadiânia</option>
+              <option value="Alexânia" data-uf="GO">Alexânia</option>
+              <option value="Água Fria de Goiás" data-uf="GO">Água Fria de Goiás</option>
+              <option value="Águas Lindas de Goiás" data-uf="GO">Águas Lindas de Goiás</option>
+              <option value="Cidade Ocidental" data-uf="GO">Cidade Ocidental</option>
+              <option value="Cocalzinho de Goiás" data-uf="GO">Cocalzinho de Goiás</option>
+              <option value="Corumbá de Goiás" data-uf="GO">Corumbá de Goiás</option>
+              <option value="Cristalina" data-uf="GO">Cristalina</option>
+              <option value="Formosa" data-uf="GO">Formosa</option>
+              <option value="Luziânia" data-uf="GO">Luziânia</option>
+              <option value="Novo Gama" data-uf="GO">Novo Gama</option>
+              <option value="Padre Bernardo" data-uf="GO">Padre Bernardo</option>
+              <option value="Planaltina de Goiás" data-uf="GO">Planaltina de Goiás</option>
+              <option value="Santo Antônio do Descoberto" data-uf="GO">Santo Antônio do Descoberto</option>
+              <option value="Valparaíso de Goiás" data-uf="GO">Valparaíso de Goiás</option>
+            </optgroup>
+            <option value="__outra" data-uf="">Outra cidade</option>
+          </select>
+          <small>Escolha a região administrativa onde você mora (não apenas "Brasília").</small>
+        </label>
+        <div class="cv-row" id="cv-outra" hidden>
+          <label class="field"><span>Cidade *</span><input name="cidade" autocomplete="address-level2" maxlength="80"></label>
+          <label class="field"><span>UF *</span><input name="uf" maxlength="2" autocomplete="address-level1" placeholder="DF"></label>
+        </div>
       <label class="field"><span>Qual função você procura? *</span>
         <input name="cargo1" list="cv-roles" placeholder="Ex.: Padeiro, Cozinheiro, Auxiliar de produção" maxlength="60" required autocomplete="off">
         <datalist id="cv-roles"></datalist>
