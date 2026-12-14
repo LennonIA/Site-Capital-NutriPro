@@ -40,5 +40,7 @@ Nada está em produção. Para descartar: apagar a branch ou `git revert` do com
 
 ## Ajuste visual (2026-12-14, a pedido da direção)
 - A esfera foi substituída por um **mapa do Brasil pontilhado**, com os 26 pontos das capitais e Brasília como sede (Capital Nutri), conectados por arcos com pulsos de dados. É uma ilustração simplificada (não cartografia oficial). Mesmas regras: Canvas leve, pausa em aba oculta, respeita "reduzir animações".
-- O azul de fundo ficou levemente mais claro: `--cn-bg #061827 → #0A2033`, `--cn-bg-2 #0A2438 → #0E2B44`, `--cn-panel #0D3048 → #10354F`, `--cn-raised #123B55 → #164560` (demais cores da paleta inalteradas).
+- Azul de fundo: testei uma versão levemente mais clara e o Lennon pediu para **voltar à cor original** (`#061827 / #0A2438 / #0D3048 / #123B55`). Revertido.
+- Logo da Capital Nutri em pontos desenhado sobre Brasília (DF), lido do PNG oficial (arquivo original não é alterado).
+- Espaço do Plano Diretor Estratégico: Capítulo 1 — Identidade e direcionamento estratégico, 7 itens aprovados (100%), informados pela direção; o texto de cada item ainda não está cadastrado (nada foi inventado). Teste: `npm test` 14/14, navegador sem erros no console, clique no item abre o painel lateral.
 - Pendente de decisão: versão do logotipo (escudo) pontilhado como elemento adicional.

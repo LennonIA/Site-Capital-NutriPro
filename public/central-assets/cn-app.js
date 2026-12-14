@@ -137,7 +137,18 @@
     $('#cn-ctable').innerHTML = list.length ? list.map(function (c) { return '<tr data-id="' + c.id + '"><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.seg) + '</td><td class="cn-hide-m">' + esc(c.resp) + '</td><td class="cn-num">' + brl.format(c.contrato) + '</td><td><span class="cn-meter"><i style="width:' + c.evo + '%"></i></span>' + c.evo + '%</td><td><span class="cn-tag ' + lab[c.status][1] + '">' + lab[c.status][0] + '</span></td></tr>'; }).join('') : '<tr><td colspan="6"><div class="cn-empty">Nenhum cliente encontrado.</div></td></tr>';
     $$('#cn-cthead button').forEach(function (b) { var on = b.dataset.sort === s.k; b.setAttribute('aria-label', 'Ordenar por ' + b.textContent); b.textContent = b.dataset.label + (on ? (s.dir > 0 ? ' ▲' : ' ▼') : ''); });
   }
-  function renderAll() { renderHero(); renderKpis(); renderChart(); renderGoal(); renderAlerts(); renderClients(); }
+  function renderPde() {
+    $('#cn-pde-body').innerHTML = D.pde.map(function (cap, ci) {
+      var ok = cap.itens.filter(function (i) { return i.s === 'aprovado'; }).length, p = Math.round(ok / cap.itens.length * 100);
+      return '<div class="cn-pde-head"><b>' + esc(cap.titulo) + '</b><div class="cn-pbar" role="img" aria-label="' + p + '% concluído"><i style="width:' + p + '%"></i></div><b class="cn-num">' + p + '%</b></div><ul class="cn-pde-list">' +
+        cap.itens.map(function (it, ii) { return '<li><button class="cn-pde-item" data-pde="' + ci + ':' + ii + '"><span>' + esc(it.t) + '</span>' + tag(it.s, it.s === 'aprovado' ? 'ok' : 'warn') + '</button></li>'; }).join('') + '</ul>';
+    }).join('') + '<div class="cn-pde-more">Os próximos capítulos serão cadastrados pela direção. Este espaço acompanha o avanço de cada capítulo e item do plano.</div>';
+  }
+  function drawerPde(ref) {
+    var a = ref.split(':'), cap = D.pde[+a[0]], it = cap.itens[+a[1]];
+    openDrawer(it.t, cap.titulo, row('<b>Situação</b>', '', tag(it.s, it.s === 'aprovado' ? 'ok' : 'warn')) + '<p class="cn-note">O texto deste item ainda não foi cadastrado na Central. A direção poderá inserir, revisar e aprovar o conteúdo no módulo Planejamento estratégico (em desenvolvimento). Nada foi inventado aqui.</p>');
+  }
+  function renderAll() { renderPde(); renderHero(); renderKpis(); renderChart(); renderGoal(); renderAlerts(); renderClients(); }
 
   /* ---------- busca global ---------- */
   function globalSearch(q) {
@@ -153,9 +164,10 @@
   /* ---------- eventos ---------- */
   function bind() {
     document.addEventListener('click', function (e) {
-      var t = e.target.closest('[data-kpi],[data-periodo],[data-month],[data-alert],[data-open-client],[data-resolve],[data-meta],[data-sort],#cn-dclose,#cn-scrim,#cn-collapse,#cn-motion,[data-goto],[data-more],tr[data-id]');
+      var t = e.target.closest('[data-kpi],[data-pde],[data-periodo],[data-month],[data-alert],[data-open-client],[data-resolve],[data-meta],[data-sort],#cn-dclose,#cn-scrim,#cn-collapse,#cn-motion,[data-goto],[data-more],tr[data-id]');
       if (!t) return;
       if (t.dataset.kpi) return drawerKpi(t.dataset.kpi);
+      if (t.dataset.pde) return drawerPde(t.dataset.pde);
       if (t.dataset.periodo) { state.periodo = t.dataset.periodo; return renderAll(); }
       if (t.dataset.month != null && t.dataset.month !== '') return drawerMonth(+t.dataset.month);
       if (t.dataset.alert) return drawerAlert(t.dataset.alert);

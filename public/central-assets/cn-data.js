@@ -40,5 +40,9 @@ window.CN_DEMO = (function () {
     { cli: 'c4', desc: 'Correção de precificação (fichas técnicas)', comprovada: 0, estimada: 5200 },
     { cli: 'c6', desc: 'Controle de validade e desperdício', comprovada: 1700, estimada: 0 }
   ];
-  return { ref: ref, months: months, fin: fin, clientes: clientes, parcelas: parcelas, alertas: alertas, capital: capital, metas: { minima: 300000, boa: 500000, alvo: 700000 } };
+  // Plano Diretor Estratégico: capítulo e itens INFORMADOS PELA DIREÇÃO (não são dados fictícios). Outros capítulos serão cadastrados depois.
+  var pde = [{ id: 'cap1', titulo: 'Capítulo 1 — Identidade e direcionamento estratégico', itens: [
+    { t: 'Visão 2030', s: 'aprovado' }, { t: 'Ambições estratégicas', s: 'aprovado' }, { t: 'Propósito empresarial', s: 'aprovado' }, { t: 'Missão empresarial', s: 'aprovado' },
+    { t: 'Valores, cultura e filosofia de atendimento', s: 'aprovado' }, { t: 'Posicionamento de mercado', s: 'aprovado' }, { t: 'Diferencial competitivo', s: 'aprovado' }] }];
+  return { pde: pde, ref: ref, months: months, fin: fin, clientes: clientes, parcelas: parcelas, alertas: alertas, capital: capital, metas: { minima: 300000, boa: 500000, alvo: 700000 } };
 })();
