@@ -157,6 +157,34 @@ async function handleCvAdmin(req, res, url) {
   sendResult(res, await cvh.admin(cvStore, route, { method: req.method, id, query: Object.fromEntries(url.searchParams), body }));
 }
 
+/* ---------------- central (dev, em memória) ---------------- */
+let centralInst;
+function centralLocal() {
+  if (!centralInst) {
+    const { createCentral } = require('./lib/central');
+    const { memBackend } = require('./lib/central-mem');
+    const be = memBackend();
+    centralInst = createCentral({ store: be.store, auth: be.auth, secret: require('crypto').randomBytes(32), ipSalt: 'dev' });
+  }
+  return centralInst;
+}
+const CENTRAL_PAGES = { '/central': 'index', '/central/': 'index', '/central/login': 'login', '/central/trocar-senha': 'trocar-senha', '/central/acessos': 'acessos', '/central/configuracao-inicial': 'bootstrap' };
+async function handleCentral(req, res, url) {
+  const p = url.pathname;
+  let route;
+  if (CENTRAL_PAGES[p]) route = 'page:' + CENTRAL_PAGES[p];
+  else if (p.startsWith('/api/central/')) route = p.slice('/api/central/'.length);
+  else return serveNotFound(res);
+  let body;
+  if (req.method === 'POST') { try { body = JSON.parse((await readBody(req)) || '{}'); } catch { return sendJSON(res, 400, { ok: false, error: 'JSON inválido.' }); } }
+  const r = await centralLocal().handle({ method: req.method, route, headers: req.headers, body, ip: req.socket.remoteAddress });
+  if (r.redirect) { res.writeHead(302, { Location: r.redirect, 'Cache-Control': 'no-store' }); return res.end(); }
+  if (r.page) return send(res, 200, await fsp.readFile(path.join(ROOT, 'central', r.page + '.html')), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+  const h = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (r.setCookie) h['Set-Cookie'] = r.setCookie;
+  res.writeHead(r.status, { ...HEADERS, ...h }); res.end(JSON.stringify(r.json));
+}
+
 /* ---------------- estáticos ---------------- */
 async function serveNotFound(res) {
   try { send(res, 404, await fsp.readFile(path.join(PUBLIC_DIR, '404.html')), { 'Content-Type': MIME['.html'] }); }
@@ -184,11 +212,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/leads' && req.method === 'POST') return await handleCreateLead(req, res);
     if (url.pathname === '/api/curriculos' && req.method === 'POST') return await handleCvSubmit(req, res);
     if (url.pathname === '/admin/curriculos' || url.pathname.startsWith('/api/admin/curriculos')) return await handleCvAdmin(req, res, url);
-    // Central de Gestão (pré-visualização local; em produção as páginas só serão entregues após login)
-    if (url.pathname === '/central' || url.pathname === '/central/' || url.pathname === '/central/login') {
-      const f = url.pathname === '/central/login' ? 'login.html' : 'index.html';
-      return send(res, 200, await fsp.readFile(path.join(ROOT, 'central', f)), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
-    }
+    // Central de Gestão: mesma lógica da produção, com banco EM MEMÓRIA (só desenvolvimento; some ao reiniciar)
+    if (url.pathname === '/central' || url.pathname.startsWith('/central/') || url.pathname.startsWith('/api/central/')) return await handleCentral(req, res, url);
     if (url.pathname === '/curriculo') return await serveStatic(res, '/curriculo.html');
     if (url.pathname === '/admin' || url.pathname === '/admin/' || url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url);
     if (url.pathname === '/sitemap.xml') return send(res, 200, core.sitemapXML(await readJSONFile(ARTICLES_FILE, []), SITE_URL), { 'Content-Type': MIME['.xml'] });

@@ -33,7 +33,9 @@
       <div class="cn-user">
         <button class="cn-iconbtn" id="cn-motion" aria-label="Reduzir ou ativar animações" title="Reduzir animações"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
         <button class="cn-iconbtn" data-goto="cn-alertas" aria-label="Alertas e decisões" title="Alertas e decisões"><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span class="cn-badge" data-badge hidden></span></button>
-        <div class="cn-avatar" aria-hidden="true">L</div><div class="cn-uname"><b>Lennon</b><br><small style="color:var(--cn-text-2)">Direção (demo)</small></div>
+        <div class="cn-avatar" id="cn-uav" aria-hidden="true">·</div><div class="cn-uname"><b id="cn-uname">…</b><br><small id="cn-urole" style="color:var(--cn-text-2)"></small></div>
+        <a class="cn-iconbtn" href="/central/acessos" id="cn-acessos" hidden aria-label="Equipe e acessos" title="Equipe e acessos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 8v6M14 11h6"/></svg></a>
+        <button class="cn-iconbtn" id="cn-logout" aria-label="Sair" title="Sair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9"/></svg></button>
       </div>
     </header>
     <main class="cn-content">
@@ -102,6 +104,7 @@
 <div class="cn-toast" id="cn-toast" role="status" aria-live="polite"></div>
 <script src="/central-assets/cn-data.js"></script>
 <script src="/central-assets/cn-bg.js"></script>
+<script src="/central-assets/cn-session.js"></script>
 <script src="/central-assets/cn-app.js"></script>
 </body>
 </html>

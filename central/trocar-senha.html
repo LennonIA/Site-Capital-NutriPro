@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR" style="background:#061827">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#061827">
+<title>Trocar senha · Central de Gestão Capital Nutri</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/central-assets/cn.css">
+</head>
+<body class="cn">
+<main class="cn-solo cn-layer">
+  <form class="cn-form" id="cn-pw" novalidate>
+    <h2>Crie sua senha pessoal</h2>
+    <p class="cn-sub">A senha provisória serve só para o primeiro acesso. Escolha uma senha sua, com pelo menos 10 caracteres, letras e números.</p>
+    <label class="cn-field"><span>Senha atual (provisória)</span><input name="atual" type="password" autocomplete="current-password" required></label>
+    <label class="cn-field"><span>Nova senha</span><input name="nova" type="password" autocomplete="new-password" required></label>
+    <label class="cn-field"><span>Repita a nova senha</span><input name="nova2" type="password" autocomplete="new-password" required></label>
+    <p class="cn-err" id="cn-err" role="alert"></p>
+    <button class="cn-btn primary" type="submit">Salvar e entrar</button>
+  </form>
+</main>
+<script src="/central-assets/cn-senha.js"></script>
+</body>
+</html>

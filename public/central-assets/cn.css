@@ -198,3 +198,17 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 }
 @media (prefers-reduced-motion:reduce){.cn *{animation:none!important;transition:none!important}}
 .cn.cn-still *{animation:none!important}
+
+/* ---- login real / acessos (etapa 1B) ---- */
+.cn-solo{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.cn-acc{width:min(880px,100%);display:grid;gap:16px}
+.cn-acc-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap} .cn-acc-head h1{margin:0;font-size:1.4rem}
+.cn-acc-new{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.cn-acc-new .cn-field{margin:0} .cn-acc select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit;width:100%}
+.cn-pwbox{margin-top:10px;padding:14px;border:1px solid var(--cn-cyan);border-radius:12px;background:rgba(6,24,39,.6)}
+.cn-pw{display:inline-block;font-size:1.25rem;letter-spacing:.06em;padding:6px 12px;border-radius:8px;background:var(--cn-bg);user-select:all}
+.cn-urow{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--cn-line)}
+.cn-urow.off{opacity:.55} .cn-uinfo{display:grid;gap:2px;min-width:0} .cn-uinfo small{color:var(--cn-text-2)}
+.cn-ubtns{display:flex;gap:8px;flex-wrap:wrap} .cn-ubtns .cn-btn{padding:8px 12px;font-size:.84rem}
+.cn-acc>p.cn-sub{margin:0;color:var(--cn-text-2);font-size:.9rem}
+.cn [hidden]{display:none !important}
