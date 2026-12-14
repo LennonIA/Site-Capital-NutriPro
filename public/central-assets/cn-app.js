@@ -182,7 +182,7 @@
     if (!motionOn()) document.body.classList.add('cn-still');
     $('#cn-kpis').innerHTML = '<div class="cn-skel"></div><div class="cn-skel"></div><div class="cn-skel"></div>';
     bind(); setTimeout(renderAll, 120);
-    window.__cnBg = [CnBg.make($('#cn-bg'), { density: 20000 }), CnBg.make($('#cn-herobg'), { sphere: true, density: 26000, sx: .84 })];
+    window.__cnBg = [CnBg.make($('#cn-bg'), { density: 20000 }), CnBg.make($('#cn-herobg'), { map: true, density: 26000, mx: .86, mapScale: .94 })];
   }
   document.addEventListener('DOMContentLoaded', init);
 })();

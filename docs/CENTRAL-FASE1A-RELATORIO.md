@@ -37,3 +37,8 @@ Data: 2026-12-14 · Branch: `claude/lucid-archimedes-wi9rpx` · **Nada publicado
 
 ## Como reverter
 Nada está em produção. Para descartar: apagar a branch ou `git revert` do commit desta etapa. Em produção, não há nada a desfazer.
+
+## Ajuste visual (2026-12-14, a pedido da direção)
+- A esfera foi substituída por um **mapa do Brasil pontilhado**, com os 26 pontos das capitais e Brasília como sede (Capital Nutri), conectados por arcos com pulsos de dados. É uma ilustração simplificada (não cartografia oficial). Mesmas regras: Canvas leve, pausa em aba oculta, respeita "reduzir animações".
+- O azul de fundo ficou levemente mais claro: `--cn-bg #061827 → #0A2033`, `--cn-bg-2 #0A2438 → #0E2B44`, `--cn-panel #0D3048 → #10354F`, `--cn-raised #123B55 → #164560` (demais cores da paleta inalteradas).
+- Pendente de decisão: versão do logotipo (escudo) pontilhado como elemento adicional.

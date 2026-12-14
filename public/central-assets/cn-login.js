@@ -2,7 +2,7 @@
    por isso o formulário não finge validar senha. */
 (function () {
   'use strict';
-  CnBg.make(document.getElementById('cn-loginbg'), { sphere: true, density: 18000, sx: .72 });
+  CnBg.make(document.getElementById('cn-loginbg'), { map: true, density: 18000, mx: .6, my: .3, mapScale: .62 });
   var err = document.getElementById('cn-err');
   document.getElementById('cn-login').addEventListener('submit', function (e) {
     e.preventDefault();
