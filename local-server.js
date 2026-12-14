@@ -184,6 +184,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/leads' && req.method === 'POST') return await handleCreateLead(req, res);
     if (url.pathname === '/api/curriculos' && req.method === 'POST') return await handleCvSubmit(req, res);
     if (url.pathname === '/admin/curriculos' || url.pathname.startsWith('/api/admin/curriculos')) return await handleCvAdmin(req, res, url);
+    // Central de Gestão (pré-visualização local; em produção as páginas só serão entregues após login)
+    if (url.pathname === '/central' || url.pathname === '/central/' || url.pathname === '/central/login') {
+      const f = url.pathname === '/central/login' ? 'login.html' : 'index.html';
+      return send(res, 200, await fsp.readFile(path.join(ROOT, 'central', f)), { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store' });
+    }
     if (url.pathname === '/curriculo') return await serveStatic(res, '/curriculo.html');
     if (url.pathname === '/admin' || url.pathname === '/admin/' || url.pathname.startsWith('/api/admin/')) return await handleAdmin(req, res, url);
     if (url.pathname === '/sitemap.xml') return send(res, 200, core.sitemapXML(await readJSONFile(ARTICLES_FILE, []), SITE_URL), { 'Content-Type': MIME['.xml'] });
