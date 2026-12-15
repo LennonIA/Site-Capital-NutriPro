@@ -172,7 +172,7 @@ const CENTRAL_PAGES = { '/central': 'index', '/central/': 'index', '/central/log
 async function handleCentral(req, res, url) {
   const p = url.pathname;
   let route;
-  if (CENTRAL_PAGES[p]) route = 'page:' + CENTRAL_PAGES[p];
+  if (CENTRAL_PAGES[p]) route = 'page_' + CENTRAL_PAGES[p];
   else if (p.startsWith('/api/central/')) route = p.slice('/api/central/'.length);
   else return serveNotFound(res);
   let body;
