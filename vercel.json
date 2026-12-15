@@ -21,6 +21,7 @@
     { "source": "/central/", "destination": "/api/central?route=page_index" },
     { "source": "/central/login", "destination": "/api/central?route=page_login" },
     { "source": "/central/trocar-senha", "destination": "/api/central?route=page_trocar-senha" },
+    { "source": "/central/planejamento", "destination": "/api/central?route=page_planejamento" },
     { "source": "/central/acessos", "destination": "/api/central?route=page_acessos" },
     { "source": "/central/configuracao-inicial", "destination": "/api/central?route=page_bootstrap" },
     { "source": "/api/central/:r", "destination": "/api/central?route=:r" },

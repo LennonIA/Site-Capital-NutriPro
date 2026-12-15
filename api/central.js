@@ -7,7 +7,7 @@ const sb = require('../lib/supabase');
 const { createCentral, supabaseBackend } = require('../lib/central');
 const crypto = require('crypto');
 
-const PAGES = { index: 'index.html', login: 'login.html', 'trocar-senha': 'trocar-senha.html', acessos: 'acessos.html', bootstrap: 'bootstrap.html' };
+const PAGES = { index: 'index.html', login: 'login.html', 'trocar-senha': 'trocar-senha.html', acessos: 'acessos.html', planejamento: 'planejamento.html', bootstrap: 'bootstrap.html' };
 let instance;
 function central() {
   if (!instance) {
