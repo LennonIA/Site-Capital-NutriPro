@@ -28,7 +28,7 @@ test('bootstrap cria a Direção uma única vez', async () => {
   assert.equal(r.status, 201); assert.equal(r.json.perfil.papel, 'direcao');
   const r2 = await s.call('bootstrap', 'POST', { nome: 'Outro', usuario: 'outro', senha: 'Senha-Forte-123' });
   assert.equal(r2.status, 403);
-  assert.deepEqual((await s.c.handle({ method: 'GET', route: 'page:bootstrap', headers: {} })), { redirect: '/central/login' });
+  assert.deepEqual((await s.c.handle({ method: 'GET', route: 'page_bootstrap', headers: {} })), { redirect: '/central/login' });
 });
 
 test('login: senha errada e usuário inexistente dão a mesma mensagem; login ok entrega cookie HttpOnly', async () => {
@@ -50,7 +50,7 @@ test('bloqueia após muitas tentativas erradas do mesmo IP', async () => {
 test('API e páginas exigem sessão; token adulterado ou expirado é recusado', async () => {
   const s = setup(); const cookie = await comDirecao(s);
   assert.equal((await s.call('me', 'GET')).status, 401);
-  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page:index', headers: {} }), { redirect: '/central/login' });
+  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page_index', headers: {} }), { redirect: '/central/login' });
   assert.equal((await s.call('me', 'GET', null, cookie)).status, 200);
   assert.equal((await s.call('me', 'GET', null, cookie.slice(0, -2) + 'xx')).status, 401);
   s.advance(13 * 3600e3);
@@ -65,7 +65,7 @@ test('Direção cria nutricionista com senha provisória; troca obrigatória no 
   assert.equal(l.json.destino, '/central/trocar-senha');
   const ck = s.ck(l);
   assert.equal((await s.call('usuarios', 'GET', null, ck)).status, 403); // bloqueada até trocar
-  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page:index', headers: { cookie: ck } }), { redirect: '/central/trocar-senha' });
+  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page_index', headers: { cookie: ck } }), { redirect: '/central/trocar-senha' });
   assert.equal((await s.call('trocar-senha', 'POST', { atual: 'errada', nova: 'NovaSenha-2026' }, ck)).status, 401);
   assert.equal((await s.call('trocar-senha', 'POST', { atual: n.json.senhaProvisoria, nova: 'curta' }, ck)).status, 422);
   const t = await s.call('trocar-senha', 'POST', { atual: n.json.senhaProvisoria, nova: 'NovaSenha-2026' }, ck);
@@ -84,7 +84,7 @@ test('permissões: nutricionista não gerencia acessos nem abre a página de ace
   const ck = s.ck(t);
   assert.equal((await s.call('usuarios', 'GET', null, ck)).status, 403);
   assert.equal((await s.call('usuarios', 'POST', { acao: 'criar', nome: 'X Y', usuario: 'xy', papel: 'direcao' }, ck)).status, 403);
-  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page:acessos', headers: { cookie: ck } }), { redirect: '/central' });
+  assert.deepEqual(await s.c.handle({ method: 'GET', route: 'page_acessos', headers: { cookie: ck } }), { redirect: '/central' });
 });
 
 test('redefinir senha e desativar invalidam a sessão; não dá para desativar a última Direção', async () => {
@@ -126,4 +126,9 @@ test('a Central não expõe a chave de serviço e o SQL é aditivo (sem drop/alt
   for (const f of fs.readdirSync(path.join(__dirname, '..', 'public', 'central-assets'))) {
     assert.ok(!/service_role|SUPABASE_SERVICE/i.test(fs.readFileSync(path.join(__dirname, '..', 'public', 'central-assets', f), 'utf8')), f);
   }
+});
+
+test('vercel.json: destinos dos rewrites não usam ":" fora de variáveis (a Vercel rejeita o deploy)', () => {
+  const v = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'vercel.json'), 'utf8'));
+  for (const r of v.rewrites) assert.ok(!/=[^&]*[a-z]:[a-z]/i.test(r.destination), r.destination);
 });

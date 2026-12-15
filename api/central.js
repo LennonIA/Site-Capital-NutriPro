@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = null; } }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
   try {
-    if (route === 'bootstrap' || route === 'page:bootstrap') {
+    if (route === 'bootstrap' || route === 'page_bootstrap') {
       if (!basicOk(req.headers.authorization)) {
         res.setHeader('WWW-Authenticate', 'Basic realm="Capital Nutri - configuracao inicial", charset="UTF-8"');
         return res.status(401).send('Autenticação necessária.');
