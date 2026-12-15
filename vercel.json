@@ -6,7 +6,8 @@
   "outputDirectory": "public",
   "functions": {
     "api/admin.js": { "includeFiles": "admin/**" },
-    "api/content.js": { "includeFiles": "public/{insights/**,404.html}" }
+    "api/content.js": { "includeFiles": "public/{insights/**,404.html}" },
+    "api/central.js": { "includeFiles": "central/**" }
   },
   "crons": [
     { "path": "/api/keepalive", "schedule": "0 12 * * *" }
@@ -16,6 +17,13 @@
     { "source": "/insights/artigo.html", "destination": "/insights/", "permanent": false }
   ],
   "rewrites": [
+    { "source": "/central", "destination": "/api/central?route=page:index" },
+    { "source": "/central/", "destination": "/api/central?route=page:index" },
+    { "source": "/central/login", "destination": "/api/central?route=page:login" },
+    { "source": "/central/trocar-senha", "destination": "/api/central?route=page:trocar-senha" },
+    { "source": "/central/acessos", "destination": "/api/central?route=page:acessos" },
+    { "source": "/central/configuracao-inicial", "destination": "/api/central?route=page:bootstrap" },
+    { "source": "/api/central/:r", "destination": "/api/central?route=:r" },
     { "source": "/admin", "destination": "/api/admin?route=page" },
     { "source": "/admin/curriculos", "destination": "/api/admin?route=cv_page" },
     { "source": "/api/admin/curriculos.csv", "destination": "/api/admin?route=cv_csv" },

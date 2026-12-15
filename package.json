@@ -5,7 +5,7 @@
   "description": "Site institucional interativo da Capital Nutri — Soluções em alimentação",
   "scripts": {
     "local": "node local-server.js",
-    "test": "node --test tests/curriculos.test.js"
+    "test": "node --test \"tests/*.test.js\""
   },
   "engines": {
     "node": "22.x"
