@@ -37,7 +37,7 @@
       <section class="cn-hero cn-hero-sm"><div class="cn-hero-in"><div class="cn-tagline">Gestão</div><h1>Financeiro</h1><p>Receitas e saídas da empresa por mês. Todo valor lançado é tratado como pago. Visível só para Direção e Financeiro.</p></div></section>
       <div class="cn-pde-tools" id="cn-fi-tools" hidden><label class="cn-btn" for="cn-fi-file">Importar lançamentos</label><input type="file" id="cn-fi-file" accept=".json,application/json" hidden></div>
       <p id="cn-fi-msg" class="cn-sub" role="status" aria-live="polite"></p>
-      <div class="cn-tabs" role="tablist" aria-label="Seções do financeiro"><button role="tab" id="t-mensal" aria-controls="p-mensal" aria-selected="true" class="cn-tab">Mês a mês</button><button role="tab" id="t-clientes" aria-controls="p-clientes" aria-selected="false" class="cn-tab">Por cliente</button></div>
+      <div class="cn-tabs" role="tablist" aria-label="Seções do financeiro"><button role="tab" id="t-mensal" aria-controls="p-mensal" aria-selected="true" class="cn-tab">Mês a mês</button><button role="tab" id="t-clientes" aria-controls="p-clientes" aria-selected="false" class="cn-tab">Por cliente</button><button role="tab" id="t-lanc" aria-controls="p-lanc" aria-selected="false" class="cn-tab">Lançamentos</button></div>
       <section class="cn-card" id="p-mensal" role="tabpanel" aria-labelledby="t-mensal">
         <div class="cn-grid cn-kpis" id="cn-fi-kpis"></div>
         <div class="cn-tablewrap"><table class="cn-table"><thead><tr><th>Mês</th><th>Entradas</th><th>Saídas</th><th>Sobra</th></tr></thead><tbody id="cn-fi-body"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
@@ -46,7 +46,15 @@
         <div class="cn-h"><h2>Receita por cliente</h2><small id="cn-fi-ano"></small></div>
         <div class="cn-tablewrap"><table class="cn-table"><thead><tr><th>Cliente</th><th>Total no ano</th><th>Meses com receita</th><th>Média mensal</th></tr></thead><tbody id="cn-fc-body"></tbody></table></div>
       </section>
-</main>
+      <section class="cn-card" id="p-lanc" role="tabpanel" aria-labelledby="t-lanc" hidden>
+        <div class="cn-pde-tools"><label class="cn-field" style="margin:0"><span>Mês</span><select id="cn-lc-mes"></select></label><button class="cn-btn primary" type="button" id="cn-lc-nova-r" hidden>Nova receita</button><button class="cn-btn" type="button" id="cn-lc-nova-d" hidden>Nova despesa</button></div>
+        <div class="cn-h"><h2>Receitas do mês</h2><small id="cn-lc-tr"></small></div>
+        <div class="cn-tablewrap"><table class="cn-table"><thead><tr><th>Cliente</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody id="cn-lc-rb"></tbody></table></div>
+        <div class="cn-h" style="margin-top:18px"><h2>Despesas do mês</h2><small id="cn-lc-td"></small></div>
+        <div class="cn-tablewrap"><table class="cn-table"><thead><tr><th>Categoria</th><th>Descrição</th><th>Valor</th><th></th></tr></thead><tbody id="cn-lc-db"></tbody></table></div>
+      </section>
+      <dialog class="cn-dlg" id="cn-lc-dlg"><form method="dialog" id="cn-lc-form"></form></dialog>
+    </main>
   </div>
 </div>
 <script src="/central-assets/cn-bg.js"></script>

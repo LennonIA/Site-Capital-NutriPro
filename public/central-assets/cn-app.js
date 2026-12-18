@@ -7,9 +7,44 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var fmtDate = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
   var refISO = D.ref.getFullYear() + '-' + String(D.ref.getMonth() + 1).padStart(2, '0') + '-' + String(D.ref.getDate()).padStart(2, '0');
-  var cliById = {}; D.clientes.forEach(function (c) { cliById[c.id] = c; });
+  var cliById = {}; function reindex() { cliById = {}; D.clientes.forEach(function (c) { cliById[c.id] = c; }); } reindex();
   var state = { periodo: 'mes', meta: 'alvo', sort: { k: 'nome', dir: 1 }, q: '', st: '', resolved: {} };
   var PERIODOS = { mes: 'Mês atual', tri: 'Trimestre', ano: 'Ano' };
+
+
+  /* ---------- dados reais (Direção/Financeiro veem valores; os demais, só clientes) ---------- */
+  var j0 = {};
+  var MESES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  function buildReal(j) { j0 = j;
+    var now = new Date(), y = now.getFullYear(), iso = now.toISOString().slice(0, 10);
+    D.real = true; D.ref = now; D.nome = (j.nome || '').split(' ')[0]; D.veValores = j.veValores;
+    D.fin = MESES.map(function (n, i) {
+      var key = y + '-' + String(i + 1).padStart(2, '0'), m = (j.meses || []).filter(function (x) { return x.competencia === key; })[0] || { recebido: 0, saidas: 0 };
+      return { m: i, nome: n, contratado: 0, faturado: m.recebido, recebido: m.recebido, saidas: m.saidas, areceber: m.areceber || 0 };
+    });
+    D.parcelas = []; D.capital = [];
+    D.clientes = j.clientes.map(function (c) {
+      var k = c.contrato, st = 'bad';
+      if (c.status === 'a iniciar') st = 'info'; else if (k && k.vigenciaFim) st = k.vigenciaFim < iso ? 'warn' : 'ok';
+      return { id: c.id, nome: c.nome, seg: c.cidade || '—', resp: c.resp, contrato: (k && k.valor) || 0, evo: null, status: st, visita: null, situacao: c.status, inicio: c.inicio, vigFim: k ? k.vigenciaFim : null, renov: k ? k.renovacao : '' };
+    });
+    var al = [], dias = function (d) { return Math.round((Date.parse(d) - Date.parse(iso)) / 86400000); };
+    D.clientes.forEach(function (c) {
+      if (c.situacao === 'a iniciar') al.push({ id: 'i' + c.id, p: 3, t: 'Cliente começa em ' + (c.inicio ? fmtDate(c.inicio) : 'breve'), cli: c.id, d: c.nome + ' ainda não iniciou. Confirme contrato e nutricionista antes da data.', tag: 'Clientes' });
+      if (c.situacao === 'ativo' && !c.vigFim) al.push({ id: 'c' + c.id, p: 2, t: 'Contrato não cadastrado', cli: c.id, d: c.nome + ' está ativo, mas ainda não tem contrato cadastrado. Envie o contrato para registrarmos.', tag: 'Contratos' });
+      else if (c.vigFim && c.vigFim < iso) al.push({ id: 'v' + c.id, p: 2, t: /autom/i.test(c.renov) ? 'Renovação automática: confirmar' : 'Vigência do contrato venceu', cli: c.id, d: c.nome + ': vigência terminou em ' + fmtDate(c.vigFim) + '. ' + (c.renov ? 'Condição de renovação: ' + c.renov + '.' : '') + ' Confirme se foi renovado.', tag: 'Contratos' });
+      else if (c.vigFim && dias(c.vigFim) <= 90) al.push({ id: 'e' + c.id, p: 2, t: 'Contrato vence em ' + dias(c.vigFim) + ' dias', cli: c.id, d: c.nome + ': vigência até ' + fmtDate(c.vigFim) + '. Renovação não é receita garantida.', tag: 'Contratos' });
+      if (c.situacao !== 'a iniciar' && c.resp === 'a definir') al.push({ id: 'n' + c.id, p: 3, t: 'Sem nutricionista definida', cli: c.id, d: c.nome + ' ainda não tem nutricionista responsável.', tag: 'Equipe' });
+    });
+    D.alertas = al; reindex();
+    var b = document.querySelector('.cn-demo'); if (b) b.hidden = true;
+    var lg = document.querySelector('.cn-legend'); if (lg) lg.innerHTML = '<span><i style="background:#20B486"></i>Recebido</span><span><i style="background:#2086D8"></i>Saídas</span>';
+    var nt = document.querySelector('#cn-fin .cn-note'); if (nt) nt.textContent = 'Valores lançados são tratados como pagos. Saídas incluem só despesas da empresa lançadas no Financeiro.';
+    if (!j0.veValores) { var f = document.getElementById('cn-fin'); if (f) f.hidden = true; }
+  }
+  function loadReal(done) {
+    fetch('/api/central/painel', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.ok) buildReal(j); done(); }).catch(function () { done(); });
+  }
 
   /* ---------- cálculos ---------- */
   function range() { var m = D.ref.getMonth(); return state.periodo === 'mes' ? [m, m] : state.periodo === 'tri' ? [m - (m % 3), m - (m % 3) + 2] : [0, 11]; }
@@ -66,38 +101,58 @@
   }
   function drawerKpi(k) {
     var r = range(), G = goalInfo(), C = capitalTotals();
+    if (D.real && (k === 'recebido' || k === 'saidas' || k === 'sobra')) return openDrawer(k === 'recebido' ? 'Receita recebida' : k === 'saidas' ? 'Saídas da empresa' : 'Sobra', PERIODOS[state.periodo], D.fin.filter(function (f) { return f.m >= r[0] && f.m <= r[1]; }).map(function (f) { return row('<b>' + f.nome + '</b><small>Recebido ' + brl.format(f.recebido) + ' · Saídas ' + brl.format(f.saidas) + '</small>', '<b class="cn-num">' + brl.format(k === 'saidas' ? f.saidas : k === 'sobra' ? f.recebido - f.saidas : f.recebido) + '</b>'); }).join('') + '<p class="cn-note">Todo valor lançado é tratado como pago. Para corrigir um valor, use Financeiro.</p>');
+    if (D.real && k === 'contratada') return openDrawer('Receita mensal contratada', 'Contratos ativos cadastrados', D.clientes.filter(function (c) { return c.situacao === 'ativo'; }).map(function (c) { return row('<b>' + esc(c.nome) + '</b>', '<b class="cn-num">' + (c.contrato ? brl.format(c.contrato) : '—') + '</b>'); }).join('') + '<p class="cn-note">Só entram contratos já cadastrados. Clientes sem contrato cadastrado aparecem como “—”.</p>');
     if (k === 'recebido') return openDrawer('Receita recebida', PERIODOS[state.periodo], D.fin.filter(function (f) { return f.m >= r[0] && f.m <= r[1]; }).map(function (f) { return row('<b>' + f.nome + '</b><small>Contratado ' + brl.format(f.contratado) + ' · Faturado ' + brl.format(f.faturado) + '</small>', '<b class="cn-num">' + brl.format(f.recebido) + '</b>'); }).join('') + '<p class="cn-note">Recebido, faturado e contratado são coisas diferentes. Recebido não é lucro.</p>');
     if (k === 'receber') return openDrawer('A receber', 'Até ' + fmtDate(endOfPeriod(r)), parcelaRows(receivable(r)));
     if (k === 'vencido') return openDrawer('Valores vencidos', 'Acumulado até ' + fmtDate(refISO), parcelaRows(overdue()));
     if (k === 'meta') return openDrawer('Metas do ano', 'Recebido no ano: ' + brl.format(G.got), Object.keys(D.metas).map(function (n) { return row('<b>Meta ' + n + '</b><small>' + pct(G.got / D.metas[n] * 100) + ' alcançado</small>', '<b class="cn-num">' + brl.format(D.metas[n]) + '</b>'); }).join('') + '<p class="cn-note">São três patamares de desempenho anual, não metas de anos consecutivos. A projeção é linear e não garante receita.</p>');
     if (k === 'capital') return openDrawer('Capital Recuperado', 'Dinheiro devolvido aos clientes', D.capital.map(function (c) { return row('<b>' + esc(cliById[c.cli].nome) + '</b><small>' + esc(c.desc) + '</small>', '<b class="cn-num">' + brl.format(c.comprovada) + '</b>', c.estimada ? '<small>+ ' + brl.format(c.estimada) + ' estimada</small>' : ''); }).join('') + '<p class="cn-note">Comprovado: ' + brl.format(C.c) + ' · Estimado (ainda sem evidência): ' + brl.format(C.e) + '. Os dois não são somados.</p>');
-    if (k === 'clientes') return openDrawer('Clientes ativos', D.clientes.length + ' na demonstração', D.clientes.map(function (c) { return row('<b>' + esc(c.nome) + '</b><small>' + esc(c.seg) + ' · ' + esc(c.resp) + '</small>', '<b class="cn-num">' + brl.format(c.contrato) + '/mês</b>'); }).join(''));
+    if (k === 'clientes') return openDrawer('Clientes', D.clientes.length + (D.real ? ' (ativos e a iniciar)' : ' na demonstração'), D.clientes.map(function (c) { return row('<b>' + esc(c.nome) + '</b><small>' + esc(c.seg) + ' · ' + esc(c.resp) + '</small>', '<b class="cn-num">' + brl.format(c.contrato) + '/mês</b>'); }).join(''));
   }
   function drawerClient(id) {
-    var c = cliById[id], ps = D.parcelas.filter(function (p) { return p.cli === id; }), cap = D.capital.filter(function (x) { return x.cli === id; });
+    var c = cliById[id];
+    if (D.real) return openDrawer(c.nome, c.seg + ' · nutricionista: ' + c.resp, row('<b>Situação</b>', c.situacao) + (D.veValores ? row('<b>Mensalidade</b>', '<b class="cn-num">' + (c.contrato ? brl.format(c.contrato) : '—') + '</b>') : '') + row('<b>Vigência até</b>', c.vigFim ? fmtDate(c.vigFim) : '—') + '<a class="cn-btn" href="/central/clientes">Abrir em Clientes</a>');
+    var ps = D.parcelas.filter(function (p) { return p.cli === id; }), cap = D.capital.filter(function (x) { return x.cli === id; });
     openDrawer(c.nome, c.seg + ' · responsável: ' + c.resp,
       row('<b>Contrato</b><small>valor mensal</small>', '<b class="cn-num">' + brl.format(c.contrato) + '</b>') + row('<b>Evolução</b><small>meta do trimestre: 60%</small>', '<b>' + c.evo + '%</b>') + row('<b>Última visita</b>', fmtDate(c.visita)) +
       '<h4 style="margin:6px 0 0">Parcelas</h4>' + parcelaRows(ps) + (cap.length ? '<h4 style="margin:6px 0 0">Capital Recuperado</h4>' + cap.map(function (x) { return row(esc(x.desc), '<b class="cn-num">' + brl.format(x.comprovada || x.estimada) + '</b>', x.comprovada ? tag('comprovada', 'ok') : tag('estimada', 'warn')); }).join('') : ''));
   }
   function drawerMonth(m) {
-    var f = D.fin[m]; openDrawer(f.nome + ' / ' + D.ref.getFullYear(), 'Detalhe do mês', row('Contratado', '<b class="cn-num">' + brl.format(f.contratado) + '</b>') + row('Faturado', '<b class="cn-num">' + brl.format(f.faturado) + '</b>') + row('Recebido', '<b class="cn-num">' + brl.format(f.recebido) + '</b>') + row('Diferença faturado − recebido', '<b class="cn-num">' + brl.format(f.faturado - f.recebido) + '</b>'));
+    var f = D.fin[m]; if (D.real) return openDrawer(f.nome + ' / ' + D.ref.getFullYear(), 'Detalhe do mês', row('Recebido', '<b class="cn-num">' + brl.format(f.recebido) + '</b>') + row('Saídas', '<b class="cn-num">' + brl.format(f.saidas) + '</b>') + row('Sobra', '<b class="cn-num">' + brl.format(f.recebido - f.saidas) + '</b>'));
+    openDrawer(f.nome + ' / ' + D.ref.getFullYear(), 'Detalhe do mês', row('Contratado', '<b class="cn-num">' + brl.format(f.contratado) + '</b>') + row('Faturado', '<b class="cn-num">' + brl.format(f.faturado) + '</b>') + row('Recebido', '<b class="cn-num">' + brl.format(f.recebido) + '</b>') + row('Diferença faturado − recebido', '<b class="cn-num">' + brl.format(f.faturado - f.recebido) + '</b>'));
   }
   function drawerAlert(id) {
     var a = D.alertas.filter(function (x) { return x.id === id; })[0], done = state.resolved[id];
-    openDrawer(a.t, a.tag + ' · prioridade ' + a.p, '<p>' + esc(a.d) + '</p>' + (a.cli ? '<button class="cn-btn" data-open-client="' + a.cli + '">Abrir cliente</button>' : '') + '<button class="cn-btn primary" data-resolve="' + id + '">' + (done ? 'Reabrir' : 'Marcar como resolvido') + '</button><p class="cn-note">Demonstração: a resolução vale só nesta tela e não é gravada.</p>');
+    openDrawer(a.t, a.tag + ' · prioridade ' + a.p, '<p>' + esc(a.d) + '</p>' + (a.cli ? '<button class="cn-btn" data-open-client="' + a.cli + '">Abrir cliente</button>' : '') + '<button class="cn-btn primary" data-resolve="' + id + '">' + (done ? 'Reabrir' : 'Marcar como resolvido') + '</button>' + (D.real ? '<p class="cn-note">A marcação vale só nesta tela. O alerta some de vez quando o dado for corrigido.</p>' : '<p class="cn-note">Demonstração: a resolução vale só nesta tela e não é gravada.</p>'));
   }
 
   /* ---------- render ---------- */
   function renderHero() {
     var h = new Date().getHours(), g = h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', r = range(), G = goalInfo(), open = D.alertas.filter(function (a) { return !state.resolved[a.id]; });
-    $('#cn-greet').textContent = g + ', Lennon';
-    $('#cn-sum').innerHTML = 'Em <b>' + PERIODOS[state.periodo].toLowerCase() + '</b> foram recebidos <b>' + brl.format(sumFin('recebido', r)) + '</b>. No ano, <b>' + pct(G.pct) + '</b> da meta ' + state.meta + ' (' + brl.format(G.meta) + '). Há <b>' + open.length + ' decisão(ões)</b> aguardando você.';
+    $('#cn-greet').textContent = g + (D.real ? (D.nome ? ', ' + D.nome : '') : ', Lennon');
+    if (D.real && !D.veValores) { $('#cn-sum').innerHTML = 'Você acompanha <b>' + D.clientes.length + ' cliente(s)</b>. Há <b>' + open.length + ' ponto(s)</b> de atenção.'; }
+    else $('#cn-sum').innerHTML = 'Em <b>' + PERIODOS[state.periodo].toLowerCase() + '</b> foram recebidos <b>' + brl.format(sumFin('recebido', r)) + '</b>. No ano, <b>' + pct(G.pct) + '</b> da meta ' + state.meta + ' (' + brl.format(G.meta) + '). Há <b>' + open.length + ' decisão(ões)</b> aguardando você.';
     $('#cn-date').textContent = 'Referência: ' + D.ref.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
     $$('[data-periodo]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.periodo === state.periodo)); });
   }
+  function realItems(r, G) {
+    var rec = sumFin('recebido', r), sai = sumFin('saidas', r), arc = sumFin('areceber', r), ativos = D.clientes.filter(function (c) { return c.situacao === 'ativo'; }), mrr = ativos.reduce(function (s, c) { return s + c.contrato; }, 0);
+    var it = [];
+    if (D.veValores) {
+      it.push({ k: 'recebido', l: 'Receita recebida', v: rec, f: brl.format, s: PERIODOS[state.periodo], c: 'is-good' });
+      if (arc) it.push({ k: 'recebido', l: 'A receber', v: arc, f: brl.format, s: 'lançado e ainda não recebido', c: 'is-warn' });
+      it.push({ k: 'saidas', l: 'Saídas da empresa', v: sai, f: brl.format, s: sai ? 'despesas lançadas' : 'nenhuma lançada no período', c: '' });
+      it.push({ k: 'sobra', l: 'Sobra', v: rec - sai, f: brl.format, s: 'recebido menos saídas', c: rec - sai >= 0 ? 'is-hi' : 'is-bad' });
+      it.push({ k: 'meta', l: 'Meta anual (' + state.meta + ')', v: G.pct, f: pct, s: brl.format(G.got) + ' de ' + brl.format(G.meta), c: G.pct >= 100 ? 'is-good' : 'is-warn' });
+      it.push({ k: 'contratada', l: 'Receita mensal contratada', v: mrr, f: brl.format, s: 'soma dos contratos cadastrados', c: 'is-hi' });
+    }
+    it.push({ k: 'clientes', l: 'Clientes ativos', v: ativos.length, f: String, s: D.clientes.length - ativos.length ? (D.clientes.length - ativos.length) + ' a iniciar' : '', c: '' });
+    return it;
+  }
   function renderKpis() {
     var r = range(), G = goalInfo(), C = capitalTotals(), od = overdue(), rc = receivable(r);
-    var items = [
+    var items = D.real ? realItems(r, G) : [
       { k: 'recebido', l: 'Receita recebida', v: sumFin('recebido', r), f: brl.format, s: 'Faturado ' + brl.format(sumFin('faturado', r)), c: 'is-good' },
       { k: 'receber', l: 'A receber', v: rc.reduce(function (s, p) { return s + p.valor; }, 0), f: brl.format, s: rc.length + ' parcela(s) até ' + fmtDate(endOfPeriod(r)).slice(0, 5), c: 'is-hi' },
       { k: 'vencido', l: 'Vencido', v: od.reduce(function (s, p) { return s + p.valor; }, 0), f: brl.format, s: od.length + ' parcela(s) em atraso', c: od.length ? 'is-bad' : 'is-good' },
@@ -109,12 +164,12 @@
     $$('#cn-kpis .cn-val').forEach(function (el, i) { countTo(el, items[i].v, items[i].f); });
   }
   function renderChart() {
-    var W = 640, H = 260, L = 46, B = 26, T = 14, n = 12, gw = (W - L - 10) / n, maxV = 32000, y = function (v) { return T + (H - T - B) * (1 - v / maxV); };
+    var W = 640, H = 260, L = 46, B = 26, T = 14, n = 12, gw = (W - L - 10) / n, maxV = D.real ? Math.max(8000, Math.ceil(Math.max.apply(null, D.fin.map(function (f) { return Math.max(f.recebido, f.saidas); })) * 1.1 / 4000) * 4000) : 32000, y = function (v) { return T + (H - T - B) * (1 - v / maxV); };
     var out = '<svg class="cn-chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Contratado, faturado e recebido por mês, com a linha acumulada da meta">';
-    [0, 8000, 16000, 24000, 32000].forEach(function (v) { out += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#25495E" stroke-opacity=".55"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (v / 1000) + 'k</text>'; });
+    [0, 1, 2, 3, 4].map(function (q) { return maxV / 4 * q; }).forEach(function (v) { out += '<line x1="' + L + '" x2="' + (W - 6) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="#25495E" stroke-opacity=".55"/><text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end">' + (v / 1000) + 'k</text>'; });
     D.fin.forEach(function (f, i) {
       var x0 = L + i * gw + gw * .14, bw = gw * .24, dim = i > D.ref.getMonth() ? .35 : 1;
-      [['contratado', '#2086D8'], ['faturado', '#19C5AA'], ['recebido', '#20B486']].forEach(function (s, j) { var v = f[s[0]]; out += '<rect class="cn-bar" data-month="' + i + '" x="' + (x0 + j * bw) + '" y="' + y(v) + '" width="' + (bw - 2) + '" height="' + (y(0) - y(v)) + '" rx="3" fill="' + s[1] + '" opacity="' + dim + '"><title>' + f.nome + ' · ' + s[0] + ': ' + brl.format(v) + '</title></rect>'; });
+      (D.real ? [['recebido', '#20B486'], ['saidas', '#2086D8']] : [['contratado', '#2086D8'], ['faturado', '#19C5AA'], ['recebido', '#20B486']]).forEach(function (s, j) { var v = f[s[0]]; out += '<rect class="cn-bar" data-month="' + i + '" x="' + (x0 + j * bw) + '" y="' + y(v) + '" width="' + (bw - 2) + '" height="' + (y(0) - y(v)) + '" rx="3" fill="' + s[1] + '" opacity="' + dim + '"><title>' + f.nome + ' · ' + s[0] + ': ' + brl.format(v) + '</title></rect>'; });
       out += '<text x="' + (L + i * gw + gw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">' + f.nome + '</text>';
     });
     out += '</svg>'; $('#cn-chart').innerHTML = out;
@@ -133,8 +188,8 @@
   function renderClients() {
     var q = state.q.toLowerCase(), s = state.sort, list = D.clientes.filter(function (c) { return (!q || (c.nome + c.seg + c.resp).toLowerCase().indexOf(q) > -1) && (!state.st || c.status === state.st); });
     list.sort(function (a, b) { var x = a[s.k], y = b[s.k]; return (x > y ? 1 : x < y ? -1 : 0) * s.dir; });
-    var lab = { ok: ['em dia', 'ok'], warn: ['atenção', 'warn'], bad: ['crítico', 'bad'] };
-    $('#cn-ctable').innerHTML = list.length ? list.map(function (c) { return '<tr data-id="' + c.id + '"><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.seg) + '</td><td class="cn-hide-m">' + esc(c.resp) + '</td><td class="cn-num">' + brl.format(c.contrato) + '</td><td><span class="cn-meter"><i style="width:' + c.evo + '%"></i></span>' + c.evo + '%</td><td><span class="cn-tag ' + lab[c.status][1] + '">' + lab[c.status][0] + '</span></td></tr>'; }).join('') : '<tr><td colspan="6"><div class="cn-empty">Nenhum cliente encontrado.</div></td></tr>';
+    var lab = D.real ? { ok: ['contrato vigente', 'ok'], warn: ['confirmar contrato', 'warn'], bad: ['sem contrato', 'bad'], info: ['a iniciar', 'info'] } : { ok: ['em dia', 'ok'], warn: ['atenção', 'warn'], bad: ['crítico', 'bad'] };
+    $('#cn-ctable').innerHTML = list.length ? list.map(function (c) { return '<tr data-id="' + c.id + '"><td><b>' + esc(c.nome) + '</b></td><td>' + esc(c.seg) + '</td><td class="cn-hide-m">' + esc(c.resp) + '</td><td class="cn-num">' + (D.real && !c.contrato ? '—' : brl.format(c.contrato)) + '</td><td>' + (c.evo == null ? '—' : '<span class="cn-meter"><i style="width:' + c.evo + '%"></i></span>' + c.evo + '%') + '</td><td><span class="cn-tag ' + lab[c.status][1] + '">' + lab[c.status][0] + '</span></td></tr>'; }).join('') : '<tr><td colspan="6"><div class="cn-empty">Nenhum cliente encontrado.</div></td></tr>';
     $$('#cn-cthead button').forEach(function (b) { var on = b.dataset.sort === s.k; b.setAttribute('aria-label', 'Ordenar por ' + b.textContent); b.textContent = b.dataset.label + (on ? (s.dir > 0 ? ' ▲' : ' ▼') : ''); });
   }
   function renderAll() { renderHero(); renderKpis(); renderChart(); renderGoal(); renderAlerts(); renderClients(); }
@@ -160,7 +215,7 @@
       if (t.dataset.month != null && t.dataset.month !== '') return drawerMonth(+t.dataset.month);
       if (t.dataset.alert) return drawerAlert(t.dataset.alert);
       if (t.dataset.openClient) return drawerClient(t.dataset.openClient);
-      if (t.dataset.resolve) { var id = t.dataset.resolve; state.resolved[id] = !state.resolved[id]; renderAll(); drawerAlert(id); return toast(state.resolved[id] ? 'Marcado como resolvido (demonstração)' : 'Reaberto'); }
+      if (t.dataset.resolve) { var id = t.dataset.resolve; state.resolved[id] = !state.resolved[id]; renderAll(); drawerAlert(id); return toast(state.resolved[id] ? 'Marcado como resolvido' + (D.real ? '' : ' (demonstração)') : 'Reaberto'); }
       if (t.dataset.meta) { state.meta = t.dataset.meta; $$('[data-meta]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); }); return renderAll(); }
       if (t.dataset.sort) { state.sort = { k: t.dataset.sort, dir: state.sort.k === t.dataset.sort ? -state.sort.dir : 1 }; return renderClients(); }
       if (t.id === 'cn-dclose' || t.id === 'cn-scrim') return closeDrawer();
@@ -181,7 +236,7 @@
     try { if (localStorage.getItem('cn-collapsed') === '1') $('#cn-app').classList.add('is-collapsed'); } catch (e) { /* ok */ }
     if (!motionOn()) document.body.classList.add('cn-still');
     $('#cn-kpis').innerHTML = '<div class="cn-skel"></div><div class="cn-skel"></div><div class="cn-skel"></div>';
-    bind(); setTimeout(renderAll, 120);
+    bind(); loadReal(function () { setTimeout(renderAll, 120); });
     window.__cnBg = [CnBg.make($('#cn-bg'), { density: 20000 }), CnBg.make($('#cn-herobg'), { map: true, density: 26000, mx: .86, mapScale: .94 })];
   }
   document.addEventListener('DOMContentLoaded', init);

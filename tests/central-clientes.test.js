@@ -97,3 +97,50 @@ test('Clientes/Financeiro: SQL é aditivo, com RLS; nenhum dado real de cliente 
     assert.ok(/noindex/.test(h) && !/<script>|onclick=|<script[^>]+src="https?:/.test(h), f);
   }
 });
+
+test('Lançamento manual: Direção adiciona, corrige e exclui; correção sobrevive à reimportação; painel usa dados reais', async () => {
+  const s = setup(); const u = await usuarios(s);
+  const arq = { receitas: [{ competencia: '2026-12', cliente: 'Ganash', valor: 6000 }], despesas: [{ competencia: '2026-12', categoria: 'Operacional', descricao: 'Contador', valor: 400 }] };
+  await s.call('financeiro', 'POST', { acao: 'importar', ...arq }, u.dir);
+  const g0 = (await s.call('financeiro', 'GET', null, u.dir)).json;
+  const rid = g0.receitas[0].id; assert.ok(rid);
+  // só a Direção altera
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'editar', tipo: 'receita', id: rid, competencia: '2026-12', cliente: 'Ganash', valor: 7000 }, u.fin)).status, 403);
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'excluir', tipo: 'receita', id: rid }, u.debora)).status, 403);
+  // corrige 6000 -> 7500 e adiciona uma nova
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'editar', tipo: 'receita', id: rid, competencia: '2026-12', cliente: 'Ganash', valor: 7500 }, u.dir)).status, 200);
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'lancar', tipo: 'receita', competencia: '2026-12', cliente: 'Panna Bread', valor: 2000 }, u.dir)).status, 200);
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'lancar', tipo: 'despesa', competencia: '2026-12', valor: 10 }, u.dir)).status, 422); // despesa sem descrição
+  assert.equal((await s.call('financeiro', 'POST', { acao: 'lancar', tipo: 'receita', competencia: '2026-12', cliente: 'X', valor: -1 }, u.dir)).status, 422);
+  // reimportar não desfaz a correção nem o lançamento manual
+  await s.call('financeiro', 'POST', { acao: 'importar', ...arq }, u.dir);
+  const g = (await s.call('financeiro', 'GET', null, u.dir)).json;
+  assert.deepEqual(g.receitas.map((r) => r.valor).sort((a, b) => a - b), [2000, 6000, 7500]); // 7500 e 2000 mantidos; 6000 volta da importação
+  const painel = (await s.call('painel', 'GET', null, u.dir)).json;
+  assert.equal(painel.veValores, true); assert.equal(painel.meses[0].recebido, 15500);
+  await s.call('financeiro', 'POST', { acao: 'excluir', tipo: 'receita', id: g.receitas.find((r) => r.valor === 2000).id }, u.dir);
+  assert.equal((await s.call('financeiro', 'GET', null, u.dir)).json.receitas.length, 2);
+});
+
+test('Painel: nutricionista e outros perfis nunca recebem valores nem meses', async () => {
+  const s = setup(); const u = await usuarios(s);
+  await s.call('clientes', 'POST', { acao: 'importar', clientes: [{ nome: 'Panna Bread', nutricionistaId: u.deboraId, contrato: { valorMensal: 2000, vigenciaFim: '2030-01-01' } }, { nome: 'Piauí', nutricionistaId: u.jessicafId, contrato: { valorMensal: 3500 } }, { nome: 'Dog', status: 'ex-cliente' }] }, u.dir);
+  await s.call('financeiro', 'POST', { acao: 'importar', receitas: [{ competencia: '2026-12', cliente: 'Panna Bread', valor: 2000 }] }, u.dir);
+  const n = (await s.call('painel', 'GET', null, u.debora)).json;
+  assert.equal(n.veValores, false); assert.equal(n.meses, null); assert.deepEqual(n.clientes.map((c) => c.nome), ['Panna Bread']);
+  assert.ok(!JSON.stringify(n).includes('2000') && !JSON.stringify(n).includes('3500'));
+  const d = (await s.call('painel', 'GET', null, u.dir)).json;
+  assert.deepEqual(d.clientes.map((c) => c.nome).sort(), ['Panna Bread', 'Piauí']); // ex-cliente fora do painel
+  assert.equal((await s.call('painel', 'GET')).status, 401);
+});
+
+test('Receita não paga fica em "a receber" e não entra no recebido', async () => {
+  const s = setup(); const u = await usuarios(s);
+  await s.call('financeiro', 'POST', { acao: 'importar', receitas: [{ competencia: '2026-12', cliente: 'Ganash', valor: 6000 }, { competencia: '2026-12', cliente: 'Cerrado', valor: 1000, pago: false }] }, u.dir);
+  const p = (await s.call('painel', 'GET', null, u.dir)).json.meses[0];
+  assert.equal(p.recebido, 6000); assert.equal(p.areceber, 1000);
+  const g = (await s.call('financeiro', 'GET', null, u.dir)).json.receitas.find((r) => r.cliente === 'Cerrado');
+  await s.call('financeiro', 'POST', { acao: 'editar', tipo: 'receita', id: g.id, competencia: '2026-12', cliente: 'Cerrado', valor: 1000, pago: true }, u.dir);
+  const q = (await s.call('painel', 'GET', null, u.dir)).json.meses[0];
+  assert.equal(q.recebido, 7000); assert.equal(q.areceber, 0);
+});

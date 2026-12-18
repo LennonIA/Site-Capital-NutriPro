@@ -12,7 +12,9 @@
   var MES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   var nomeMes = function (c) { return MES[Number(c.slice(5)) - 1] + '/' + c.slice(0, 4); };
   function kpi(l, v, s, cls) { var k = el('div', 'cn-kpi ' + (cls || '')); k.appendChild(el('span', 'cn-lbl', l)); k.appendChild(el('span', 'cn-val', v)); if (s) k.appendChild(el('span', 'cn-sub', s)); return k; }
+  var DATA = null;
   function render(j) {
+    DATA = j;
     var ano = String(new Date().getFullYear());
     var meses = {}; function m(c) { return meses[c] || (meses[c] = { e: 0, s: 0 }); }
     j.receitas.forEach(function (r) { if (r.pago) m(r.competencia).e += r.valor; });
@@ -36,14 +38,60 @@
     var fb = document.getElementById('cn-fc-body'); fb.textContent = '';
     Object.keys(por).sort(function (a, b) { return por[b].t - por[a].t; }).forEach(function (n) { var p = por[n], nm = Object.keys(p.ms).length, tr = el('tr'); tr.appendChild(el('td', null, n)); tr.appendChild(el('td', null, brl(p.t))); tr.appendChild(el('td', null, String(nm))); tr.appendChild(el('td', null, brl(p.t / nm))); fb.appendChild(tr); });
     document.getElementById('cn-fi-tools').hidden = !j.podeEditar;
+    lancamentos();
   }
+
+  /* ---------- lançamentos manuais (Direção) ---------- */
+  var mesSel = null;
+  function lancamentos() {
+    var j = DATA, sel = document.getElementById('cn-lc-mes');
+    var set = {}; j.receitas.concat(j.despesas).forEach(function (x) { set[x.competencia] = 1; });
+    var hoje = new Date().toISOString().slice(0, 7); set[hoje] = 1;
+    var chaves = Object.keys(set).sort().reverse();
+    if (!mesSel || !set[mesSel]) mesSel = chaves.indexOf(hoje) > -1 ? hoje : chaves[0];
+    sel.textContent = ''; chaves.forEach(function (c) { var o = el('option', null, nomeMes(c)); o.value = c; sel.appendChild(o); }); sel.value = mesSel;
+    document.getElementById('cn-lc-nova-r').hidden = !j.podeEditar; document.getElementById('cn-lc-nova-d').hidden = !j.podeEditar;
+    function tabela(body, tot, itens, tipo) {
+      body.textContent = ''; var soma = 0;
+      if (!itens.length) { var r0 = el('tr'), c0 = el('td', null, 'Nenhum lançamento neste mês.'); c0.colSpan = 4; r0.appendChild(c0); body.appendChild(r0); }
+      itens.forEach(function (x) {
+        soma += x.valor; var tr = el('tr'); tr.appendChild(el('td', null, tipo === 'receita' ? x.cliente : (x.categoria || '—'))); var dc = el('td', null, x.descricao || '—'); if (tipo === 'receita' && x.pago === false) { dc.appendChild(document.createTextNode(' ')); dc.appendChild(el('span', 'cn-tag warn', 'a receber')); } tr.appendChild(dc); tr.appendChild(el('td', null, brl(x.valor)));
+        var a = el('td'); if (j.podeEditar) { var e = el('button', 'cn-btn', 'Editar'); e.type = 'button'; e.onclick = function () { form(tipo, x); }; a.appendChild(e); } tr.appendChild(a); body.appendChild(tr);
+      });
+      tot.textContent = 'Total ' + brl(soma);
+    }
+    tabela(document.getElementById('cn-lc-rb'), document.getElementById('cn-lc-tr'), j.receitas.filter(function (x) { return x.competencia === mesSel; }), 'receita');
+    tabela(document.getElementById('cn-lc-db'), document.getElementById('cn-lc-td'), j.despesas.filter(function (x) { return x.competencia === mesSel; }), 'despesa');
+  }
+  function campo(label, tipo, valor) { var w = el('label', 'cn-field'); w.appendChild(el('span', null, label)); var i = el('input'); i.type = tipo; if (tipo === 'number') i.step = '0.01'; i.value = valor == null ? '' : valor; w.appendChild(i); w._i = i; return w; }
+  function form(tipo, x) {
+    var dlg = document.getElementById('cn-lc-dlg'), f = document.getElementById('cn-lc-form'); f.textContent = ''; var novo = !x; x = x || {};
+    f.appendChild(el('h3', null, (novo ? 'Nova ' : 'Editar ') + tipo));
+    var F = { mes: campo('Mês (AAAA-MM)', 'month', x.competencia || mesSel), valor: campo('Valor (R$)', 'number', x.valor), desc: campo('Descrição', 'text', x.descricao) };
+    f.appendChild(F.mes);
+    if (tipo === 'receita') { F.cli = campo('Cliente', 'text', x.cliente); f.appendChild(F.cli); F.pago = el('label', 'cn-field'); var pc = el('input'); pc.type = 'checkbox'; pc.checked = x.pago !== false; pc.style.width = 'auto'; F.pago.appendChild(el('span', null, 'Já recebido (pago)')); F.pago.appendChild(pc); F.pago._i = pc; } else { F.cat = campo('Categoria', 'text', x.categoria); f.appendChild(F.cat); }
+    f.appendChild(F.valor); f.appendChild(F.desc); if (F.pago) f.appendChild(F.pago);
+    var bar = el('div', 'cn-ubtns'), ok = el('button', 'cn-btn primary', 'Salvar'); ok.type = 'button'; var no = el('button', 'cn-btn', 'Cancelar'); no.type = 'button'; no.onclick = function () { dlg.close(); };
+    function enviar(body) { ok.disabled = true; api('POST', body).then(function (r) { ok.disabled = false; if (!r.ok) { msg.textContent = r.error || 'Não foi possível salvar.'; return; } dlg.close(); msg.textContent = 'Salvo.'; mesSel = body.competencia || mesSel; load(); }).catch(function () { ok.disabled = false; msg.textContent = 'Sem conexão.'; }); }
+    ok.onclick = function () {
+      var b = { acao: novo ? 'lancar' : 'editar', tipo: tipo, id: x.id, competencia: F.mes._i.value, valor: F.valor._i.value, descricao: F.desc._i.value };
+      if (tipo === 'receita') { b.cliente = F.cli._i.value; b.clienteId = x.clienteId || undefined; b.pago = F.pago._i.checked; } else b.categoria = F.cat._i.value;
+      enviar(b);
+    };
+    bar.appendChild(ok); bar.appendChild(no);
+    if (!novo) { var del = el('button', 'cn-btn', 'Excluir'); del.type = 'button'; del.onclick = function () { if (confirm('Excluir este lançamento? Isto não pode ser desfeito.')) { ok.disabled = true; api('POST', { acao: 'excluir', tipo: tipo, id: x.id }).then(function (r) { ok.disabled = false; if (!r.ok) { msg.textContent = r.error || 'Não foi possível excluir.'; return; } dlg.close(); msg.textContent = 'Excluído.'; load(); }); } }; bar.appendChild(del); }
+    f.appendChild(bar); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  }
+  document.getElementById('cn-lc-mes').addEventListener('change', function (e) { mesSel = e.target.value; lancamentos(); });
+  document.getElementById('cn-lc-nova-r').addEventListener('click', function () { form('receita'); });
+  document.getElementById('cn-lc-nova-d').addEventListener('click', function () { form('despesa'); });
   function load() { api('GET').then(function (j) { if (!j.ok) { msg.textContent = j.error || 'Sem permissão.'; return; } render(j); }).catch(function () { msg.textContent = 'Sem conexão. Atualize a página.'; }); }
   document.getElementById('cn-fi-file').addEventListener('change', function (e) {
     var f = e.target.files[0]; if (!f) return; var rd = new FileReader();
     rd.onload = function () {
       var d; try { d = JSON.parse(rd.result); } catch (x) { msg.textContent = 'Arquivo inválido: não é um JSON.'; return; }
       if (!d || (!Array.isArray(d.receitas) && !Array.isArray(d.despesas))) { msg.textContent = 'Arquivo inválido: faltam receitas ou despesas.'; return; }
-      if (!confirm('Importar ' + (d.receitas || []).length + ' receita(s) e ' + (d.despesas || []).length + ' despesa(s)? Isto substitui o que veio de importação anterior.')) return;
+      if (!confirm('Importar ' + (d.receitas || []).length + ' receita(s) e ' + (d.despesas || []).length + ' despesa(s)? Isto substitui o que veio de importação anterior. ATENÇÃO: se você já corrigiu algum valor à mão, importar de novo traz de volta o valor antigo ao lado do corrigido. Só reimporte se for necessário.')) return;
       api('POST', { acao: 'importar', receitas: d.receitas || [], despesas: d.despesas || [] }).then(function (j) { msg.textContent = j.ok ? 'Importado: ' + j.receitas + ' receita(s) e ' + j.despesas + ' despesa(s).' : (j.error || 'Não foi possível importar.'); if (j.ok) load(); });
     };
     rd.readAsText(f); e.target.value = '';
