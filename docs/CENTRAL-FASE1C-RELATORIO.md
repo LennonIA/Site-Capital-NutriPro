@@ -24,3 +24,11 @@
 **Testes:** 31/31 passando; navegador (Playwright, banco em memória): importação real de 14 clientes, 121 receitas e 85 despesas; nutricionista vê só o cliente dela e é redirecionada do financeiro; sem erro de console.
 **Não testado:** Supabase real (depende de rodar o SQL), produção.
 **Reverter:** `git revert` do merge; as tabelas novas podem ficar sem uso (não afetam nada).
+
+## Passos de importação (a fazer pela Direção, nesta ordem)
+1. Supabase > SQL Editor: rodar `supabase-central-pde.sql` e `supabase-central-clientes.sql` (idempotentes).
+2. `/central/acessos`: criar as contas das nutricionistas.
+3. `/central/planejamento`: importar o JSON do PDE.
+4. `/central/clientes`: importar o JSON de clientes e contratos; atribuir nutricionistas.
+5. `/central/financeiro`: importar o JSON de lançamentos (total 2026 esperado: R$ 235.575,00).
+Os arquivos de dados reais ficam fora do repositório (ele é público).
