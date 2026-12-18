@@ -133,3 +133,14 @@ test('Painel: nutricionista e outros perfis nunca recebem valores nem meses', as
   assert.deepEqual(d.clientes.map((c) => c.nome).sort(), ['Panna Bread', 'Piauí']); // ex-cliente fora do painel
   assert.equal((await s.call('painel', 'GET')).status, 401);
 });
+
+test('Receita não paga fica em "a receber" e não entra no recebido', async () => {
+  const s = setup(); const u = await usuarios(s);
+  await s.call('financeiro', 'POST', { acao: 'importar', receitas: [{ competencia: '2026-12', cliente: 'Ganash', valor: 6000 }, { competencia: '2026-12', cliente: 'Cerrado', valor: 1000, pago: false }] }, u.dir);
+  const p = (await s.call('painel', 'GET', null, u.dir)).json.meses[0];
+  assert.equal(p.recebido, 6000); assert.equal(p.areceber, 1000);
+  const g = (await s.call('financeiro', 'GET', null, u.dir)).json.receitas.find((r) => r.cliente === 'Cerrado');
+  await s.call('financeiro', 'POST', { acao: 'editar', tipo: 'receita', id: g.id, competencia: '2026-12', cliente: 'Cerrado', valor: 1000, pago: true }, u.dir);
+  const q = (await s.call('painel', 'GET', null, u.dir)).json.meses[0];
+  assert.equal(q.recebido, 7000); assert.equal(q.areceber, 0);
+});

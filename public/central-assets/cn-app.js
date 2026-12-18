@@ -20,7 +20,7 @@
     D.real = true; D.ref = now; D.nome = (j.nome || '').split(' ')[0]; D.veValores = j.veValores;
     D.fin = MESES.map(function (n, i) {
       var key = y + '-' + String(i + 1).padStart(2, '0'), m = (j.meses || []).filter(function (x) { return x.competencia === key; })[0] || { recebido: 0, saidas: 0 };
-      return { m: i, nome: n, contratado: 0, faturado: m.recebido, recebido: m.recebido, saidas: m.saidas };
+      return { m: i, nome: n, contratado: 0, faturado: m.recebido, recebido: m.recebido, saidas: m.saidas, areceber: m.areceber || 0 };
     });
     D.parcelas = []; D.capital = [];
     D.clientes = j.clientes.map(function (c) {
@@ -137,10 +137,11 @@
     $$('[data-periodo]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.periodo === state.periodo)); });
   }
   function realItems(r, G) {
-    var rec = sumFin('recebido', r), sai = sumFin('saidas', r), ativos = D.clientes.filter(function (c) { return c.situacao === 'ativo'; }), mrr = ativos.reduce(function (s, c) { return s + c.contrato; }, 0);
+    var rec = sumFin('recebido', r), sai = sumFin('saidas', r), arc = sumFin('areceber', r), ativos = D.clientes.filter(function (c) { return c.situacao === 'ativo'; }), mrr = ativos.reduce(function (s, c) { return s + c.contrato; }, 0);
     var it = [];
     if (D.veValores) {
       it.push({ k: 'recebido', l: 'Receita recebida', v: rec, f: brl.format, s: PERIODOS[state.periodo], c: 'is-good' });
+      if (arc) it.push({ k: 'recebido', l: 'A receber', v: arc, f: brl.format, s: 'lançado e ainda não recebido', c: 'is-warn' });
       it.push({ k: 'saidas', l: 'Saídas da empresa', v: sai, f: brl.format, s: sai ? 'despesas lançadas' : 'nenhuma lançada no período', c: '' });
       it.push({ k: 'sobra', l: 'Sobra', v: rec - sai, f: brl.format, s: 'recebido menos saídas', c: rec - sai >= 0 ? 'is-hi' : 'is-bad' });
       it.push({ k: 'meta', l: 'Meta anual (' + state.meta + ')', v: G.pct, f: pct, s: brl.format(G.got) + ' de ' + brl.format(G.meta), c: G.pct >= 100 ? 'is-good' : 'is-warn' });

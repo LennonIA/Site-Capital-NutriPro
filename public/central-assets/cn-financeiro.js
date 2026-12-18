@@ -55,7 +55,7 @@
       body.textContent = ''; var soma = 0;
       if (!itens.length) { var r0 = el('tr'), c0 = el('td', null, 'Nenhum lançamento neste mês.'); c0.colSpan = 4; r0.appendChild(c0); body.appendChild(r0); }
       itens.forEach(function (x) {
-        soma += x.valor; var tr = el('tr'); tr.appendChild(el('td', null, tipo === 'receita' ? x.cliente : (x.categoria || '—'))); tr.appendChild(el('td', null, x.descricao || '—')); tr.appendChild(el('td', null, brl(x.valor)));
+        soma += x.valor; var tr = el('tr'); tr.appendChild(el('td', null, tipo === 'receita' ? x.cliente : (x.categoria || '—'))); var dc = el('td', null, x.descricao || '—'); if (tipo === 'receita' && x.pago === false) { dc.appendChild(document.createTextNode(' ')); dc.appendChild(el('span', 'cn-tag warn', 'a receber')); } tr.appendChild(dc); tr.appendChild(el('td', null, brl(x.valor)));
         var a = el('td'); if (j.podeEditar) { var e = el('button', 'cn-btn', 'Editar'); e.type = 'button'; e.onclick = function () { form(tipo, x); }; a.appendChild(e); } tr.appendChild(a); body.appendChild(tr);
       });
       tot.textContent = 'Total ' + brl(soma);
@@ -69,13 +69,13 @@
     f.appendChild(el('h3', null, (novo ? 'Nova ' : 'Editar ') + tipo));
     var F = { mes: campo('Mês (AAAA-MM)', 'month', x.competencia || mesSel), valor: campo('Valor (R$)', 'number', x.valor), desc: campo('Descrição', 'text', x.descricao) };
     f.appendChild(F.mes);
-    if (tipo === 'receita') { F.cli = campo('Cliente', 'text', x.cliente); f.appendChild(F.cli); } else { F.cat = campo('Categoria', 'text', x.categoria); f.appendChild(F.cat); }
-    f.appendChild(F.valor); f.appendChild(F.desc);
+    if (tipo === 'receita') { F.cli = campo('Cliente', 'text', x.cliente); f.appendChild(F.cli); F.pago = el('label', 'cn-field'); var pc = el('input'); pc.type = 'checkbox'; pc.checked = x.pago !== false; pc.style.width = 'auto'; F.pago.appendChild(el('span', null, 'Já recebido (pago)')); F.pago.appendChild(pc); F.pago._i = pc; } else { F.cat = campo('Categoria', 'text', x.categoria); f.appendChild(F.cat); }
+    f.appendChild(F.valor); f.appendChild(F.desc); if (F.pago) f.appendChild(F.pago);
     var bar = el('div', 'cn-ubtns'), ok = el('button', 'cn-btn primary', 'Salvar'); ok.type = 'button'; var no = el('button', 'cn-btn', 'Cancelar'); no.type = 'button'; no.onclick = function () { dlg.close(); };
     function enviar(body) { ok.disabled = true; api('POST', body).then(function (r) { ok.disabled = false; if (!r.ok) { msg.textContent = r.error || 'Não foi possível salvar.'; return; } dlg.close(); msg.textContent = 'Salvo.'; mesSel = body.competencia || mesSel; load(); }).catch(function () { ok.disabled = false; msg.textContent = 'Sem conexão.'; }); }
     ok.onclick = function () {
       var b = { acao: novo ? 'lancar' : 'editar', tipo: tipo, id: x.id, competencia: F.mes._i.value, valor: F.valor._i.value, descricao: F.desc._i.value };
-      if (tipo === 'receita') { b.cliente = F.cli._i.value; b.clienteId = x.clienteId || undefined; } else b.categoria = F.cat._i.value;
+      if (tipo === 'receita') { b.cliente = F.cli._i.value; b.clienteId = x.clienteId || undefined; b.pago = F.pago._i.checked; } else b.categoria = F.cat._i.value;
       enviar(b);
     };
     bar.appendChild(ok); bar.appendChild(no);
