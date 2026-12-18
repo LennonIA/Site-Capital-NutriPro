@@ -132,3 +132,30 @@ test('vercel.json: destinos dos rewrites não usam ":" fora de variáveis (a Ver
   const v = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'vercel.json'), 'utf8'));
   for (const r of v.rewrites) assert.ok(!/=[^&]*[a-z]:[a-z]/i.test(r.destination), r.destination);
 });
+
+test('PDE: só a Direção lê e grava; importação e edição persistem; item desconhecido é recusado', async () => {
+  const s = setup(); const dir = await comDirecao(s);
+  const g = await s.call('pde', 'GET', null, dir);
+  assert.equal(g.json.itens.length, 7); assert.equal(g.json.itens[0].status, 'sem texto');
+  const im = await s.call('pde', 'POST', { acao: 'importar', itens: [{ id: 'c1-1', texto: '## Visão\n\nTexto', status: 'aprovado' }, { id: 'c1-2', texto: 'x', status: 'invalido' }] }, dir);
+  assert.equal(im.json.salvos, 2);
+  const g2 = (await s.call('pde', 'GET', null, dir)).json.itens;
+  assert.equal(g2[0].status, 'aprovado'); assert.equal(g2[1].status, 'rascunho');
+  await s.call('pde', 'POST', { acao: 'salvar', id: 'c1-1', texto: '', status: 'aprovado' }, dir);
+  assert.equal((await s.call('pde', 'GET', null, dir)).json.itens[0].status, 'sem texto'); // sem texto não fica "aprovado"
+  assert.equal((await s.call('pde', 'POST', { acao: 'salvar', id: 'zzz', texto: 'a' }, dir)).status, 422);
+  const n = await s.call('usuarios', 'POST', { acao: 'criar', nome: 'Débora', usuario: 'debora', papel: 'nutricionista' }, dir);
+  const l = await s.call('login', 'POST', { usuario: 'debora', senha: n.json.senhaProvisoria });
+  const t = await s.call('trocar-senha', 'POST', { atual: n.json.senhaProvisoria, nova: 'NovaSenha-2026' }, s.ck(l));
+  assert.equal((await s.call('pde', 'GET', null, s.ck(t))).status, 403);
+  assert.equal((await s.call('pde', 'POST', { acao: 'salvar', id: 'c1-1', texto: 'a' }, s.ck(t))).status, 403);
+});
+
+test('o repositório não contém o texto do PDE nem dados financeiros reais', () => {
+  const fs = require('fs'), path = require('path');
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name === 'node_modules' || e.name === '.git' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of walk(path.join(__dirname, '..', 'public', 'central-assets')).concat(walk(path.join(__dirname, '..', 'central')))) {
+    const t = fs.readFileSync(f, 'utf8');
+    assert.ok(!/ecossistema empresarial multimilion|Senso de dono|Soluções em alimentação\s+PDE/i.test(t), f);
+  }
+});

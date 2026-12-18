@@ -9,6 +9,7 @@
     $('cn-urole').textContent = p.cargo || p.papelNome;
     $('cn-uav').textContent = p.nome.charAt(0).toUpperCase();
     if (p.papel === 'direcao') $('cn-acessos').hidden = false;
+    else { var pl = document.querySelector('a[href="/central/planejamento"]'); if (pl) pl.hidden = true; }
   }).catch(function () {});
   document.getElementById('cn-logout').addEventListener('click', function () {
     fetch('/api/central/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: '{}' }).then(go, go);
