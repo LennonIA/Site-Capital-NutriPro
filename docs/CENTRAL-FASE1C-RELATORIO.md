@@ -1,0 +1,26 @@
+# Central — Etapa 3: Clientes, Contratos e Financeiro
+
+**O que foi implementado**
+- `/central/clientes` (abas Carteira e Contratos) e `/central/financeiro` (abas Mês a mês e Por cliente).
+- API `/api/central/clientes` e `/api/central/financeiro`, com permissão no servidor.
+- Importação por arquivo JSON dentro da Central (Direção). Os dados reais nunca entram no repositório.
+- Tabelas novas (SQL aditivo, RLS ligado, sem acesso público): `central_clientes`, `central_contratos`, `central_receitas`, `central_despesas` (`supabase-central-clientes.sql`).
+
+**Permissões**
+- Direção: vê tudo, edita clientes/contratos e importa lançamentos.
+- Financeiro: vê clientes, contratos com valores e o financeiro (não edita).
+- Nutricionista: vê só os clientes atribuídos a ela, sem valores de contrato. Não acessa o financeiro (a página redireciona).
+- Coordenação e Comercial: veem a carteira sem valores.
+
+**Regras de negócio**
+- Valor lançado = pago. Situação do cliente: ativo, a iniciar, ex-cliente.
+- Nutricionista sem definição aparece como "a definir".
+- Reimportar substitui só os lançamentos vindos de importação.
+
+**Arquivos criados:** `supabase-central-clientes.sql`, `central/clientes.html`, `central/financeiro.html`, `public/central-assets/cn-clientes.js`, `cn-financeiro.js`, `tests/central-clientes.test.js`.
+**Arquivos existentes alterados (só adições):** `lib/central.js`, `lib/central-mem.js`, `api/central.js`, `vercel.json` (2 rewrites), `local-server.js`, `cn.css` (final), `cn-session.js`, menus das páginas da Central (itens Financeiro/Clientes/Contratos viraram link), `tests/central.test.js` (lista de páginas).
+**Não alterado:** site público, currículos, leads, admin antigo, login e sessões.
+
+**Testes:** 31/31 passando; navegador (Playwright, banco em memória): importação real de 14 clientes, 121 receitas e 85 despesas; nutricionista vê só o cliente dela e é redirecionada do financeiro; sem erro de console.
+**Não testado:** Supabase real (depende de rodar o SQL), produção.
+**Reverter:** `git revert` do merge; as tabelas novas podem ficar sem uso (não afetam nada).

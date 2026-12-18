@@ -230,3 +230,9 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn-pde-sel{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit;width:max-content}
 .cn-qlist{margin:12px 0 0;padding-left:22px;display:grid;gap:14px}
 .cn-q{display:grid;gap:6px;font-weight:600}.cn-q textarea{background:var(--cn-bg);border:1px dashed var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text-2);font:inherit;opacity:.6}
+/* Clientes e financeiro */
+.cn .cn-dlg{background:var(--cn-panel);color:var(--cn-text);border:1px solid var(--cn-line);border-radius:16px;padding:22px;width:min(560px,92vw);max-height:88vh;overflow:auto}
+.cn .cn-dlg::backdrop{background:rgba(3,10,18,.7)}
+.cn .cn-dlg h3{margin:14px 0 8px;font-size:1rem}
+.cn .cn-field textarea,.cn .cn-field select,.cn .cn-dlg select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit;width:100%}
+.cn .cn-card .cn-kpis{margin:6px 0 18px}
