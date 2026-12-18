@@ -212,3 +212,14 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn-ubtns{display:flex;gap:8px;flex-wrap:wrap} .cn-ubtns .cn-btn{padding:8px 12px;font-size:.84rem}
 .cn-acc>p.cn-sub{margin:0;color:var(--cn-text-2);font-size:.9rem}
 .cn [hidden]{display:none !important}
+
+/* ---- aba Planejamento ---- */
+.cn-hero-sm{min-height:0;padding:22px 24px}.cn-hero-sm h1{margin:2px 0 4px}.cn-hero-sm p{margin:0;color:var(--cn-text-2)}
+.cn-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.cn-tab{padding:10px 16px;border-radius:11px;border:1px solid var(--cn-line);background:var(--cn-panel);font-weight:700}
+.cn-tab[aria-selected=true]{background:linear-gradient(90deg,rgba(32,134,216,.35),rgba(25,197,170,.2));border-color:rgba(66,217,208,.5);box-shadow:var(--cn-glow)}
+.cn-swot{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.cn-sw{border:1px solid var(--cn-line);border-radius:14px;padding:14px;background:rgba(6,24,39,.45);display:grid;gap:4px;align-content:start;min-height:140px}
+.cn-sw h3{margin:0}.cn-sw p{margin:0;color:var(--cn-text-2);font-size:.85rem}.cn-sw em{color:var(--cn-text-2);font-size:.82rem;margin-top:8px}
+.cn-sw.f{border-top:3px solid var(--cn-teal)}.cn-sw.w{border-top:3px solid #E7B84B}.cn-sw.o{border-top:3px solid var(--cn-blue)}.cn-sw.t{border-top:3px solid #E0707A}
+.cn-pde-det summary{list-style:none;cursor:pointer}.cn-pde-det summary::-webkit-details-marker{display:none}
