@@ -223,3 +223,10 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn-sw h3{margin:0}.cn-sw p{margin:0;color:var(--cn-text-2);font-size:.85rem}.cn-sw em{color:var(--cn-text-2);font-size:.82rem;margin-top:8px}
 .cn-sw.f{border-top:3px solid var(--cn-teal)}.cn-sw.w{border-top:3px solid #E7B84B}.cn-sw.o{border-top:3px solid var(--cn-blue)}.cn-sw.t{border-top:3px solid #E0707A}
 .cn-pde-det summary{list-style:none;cursor:pointer}.cn-pde-det summary::-webkit-details-marker{display:none}
+.cn-pde-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.cn-pde-body{padding:12px 4px 4px;display:grid;gap:8px}
+.cn-pde-p{margin:0;line-height:1.55}.cn-pde-h{margin:10px 0 0;color:var(--cn-cyan)}.cn-pde-ul{margin:0;padding-left:20px;display:grid;gap:4px}
+.cn-pde-ta{width:100%;background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit;line-height:1.5}
+.cn-pde-sel{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit;width:max-content}
+.cn-qlist{margin:12px 0 0;padding-left:22px;display:grid;gap:14px}
+.cn-q{display:grid;gap:6px;font-weight:600}.cn-q textarea{background:var(--cn-bg);border:1px dashed var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text-2);font:inherit;opacity:.6}
