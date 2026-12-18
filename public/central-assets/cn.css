@@ -236,3 +236,39 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn .cn-dlg h3{margin:14px 0 8px;font-size:1rem}
 .cn .cn-field textarea,.cn .cn-field select,.cn .cn-dlg select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit;width:100%}
 .cn .cn-card .cn-kpis{margin:6px 0 18px}
+
+/* ===== Verde vivo (A+) — detalhe premium da Central ===== */
+.cn{--cn-live:#27F58A;--cn-live-soft:rgba(39,245,138,.14)}
+.cn-nav a[aria-current=page]{background:linear-gradient(90deg,rgba(39,245,138,.16),rgba(32,134,216,.10));border-color:rgba(39,245,138,.5);box-shadow:inset 3px 0 0 var(--cn-live),0 0 20px rgba(39,245,138,.18)}
+.cn-nav a[aria-current=page] .cn-ico{color:var(--cn-live)}
+.cn-card{position:relative}
+.cn-card.cn-kpi::before{content:'';position:absolute;left:18px;right:18px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--cn-live),transparent);box-shadow:0 0 12px var(--cn-live)}
+.cn-kpi.is-good .cn-val,.cn-kpi.is-hi .cn-val{color:var(--cn-live);text-shadow:0 0 18px rgba(39,245,138,.45)}
+.cn-hero{border-color:rgba(39,245,138,.4);box-shadow:0 0 0 1px rgba(39,245,138,.12),0 0 40px rgba(39,245,138,.10)}
+.cn-hero .cn-eyebrow{color:var(--cn-live)}
+.cn-hero .cn-eyebrow::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cn-live);margin-right:9px;box-shadow:0 0 0 4px rgba(39,245,138,.2),0 0 12px var(--cn-live)}
+.cn-btn.primary{background:linear-gradient(90deg,#1fd97a,#27F58A);color:#032015}
+.cn-tag.ok{color:var(--cn-live);border-color:rgba(39,245,138,.6)}
+/* ---- refinamento premium ---- */
+.cn-card{background:linear-gradient(165deg,rgba(20,66,94,.78),rgba(10,40,62,.88));box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(255,255,255,.015),0 14px 34px rgba(2,10,18,.5)}
+.cn-kpi{position:relative;overflow:hidden}
+.cn-card.cn-kpi::after{content:'';position:absolute;right:-40px;top:-40px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(39,245,138,.13),transparent 68%);pointer-events:none}
+.cn-card.cn-kpi.is-warn::after{background:radial-gradient(circle,rgba(226,170,83,.12),transparent 68%)}
+.cn-card.cn-kpi::before{left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cn-live) 35%,rgba(39,245,138,.15) 80%,transparent);box-shadow:0 0 10px rgba(39,245,138,.7)}
+.cn-kpi .cn-lbl{font-size:.68rem;letter-spacing:.16em;color:#8FB3C6}
+.cn-kpi .cn-val{font-variant-numeric:tabular-nums;font-weight:800;font-size:1.75rem;letter-spacing:-.025em}
+.cn-hero{background-blend-mode:normal;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(39,245,138,.14),0 0 60px rgba(39,245,138,.09),0 20px 50px rgba(2,10,18,.5)}
+.cn-hero h1{background:linear-gradient(90deg,#fff 30%,#b9ffd9);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:800}
+.cn-hero .cn-eyebrow{letter-spacing:.24em;font-size:.7rem}
+.cn-hero .cn-sum b{color:#fff;text-shadow:0 0 14px rgba(39,245,138,.35)}
+.cn-hero .cn-sum b:first-of-type{color:var(--cn-live)}
+.cn-side{border-right:1px solid transparent;border-image:linear-gradient(180deg,rgba(39,245,138,.5),rgba(32,134,216,.15) 45%,rgba(39,245,138,.25)) 1}
+.cn-brand b{background:linear-gradient(90deg,#fff,var(--cn-live));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cn-nav h6{color:#6f9bb2}
+.cn-nav a:hover{background:rgba(39,245,138,.07);border-color:rgba(39,245,138,.3)}
+.cn-ring circle:nth-of-type(2){stroke:var(--cn-live);filter:drop-shadow(0 0 6px rgba(39,245,138,.65))}
+.cn-ring circle:nth-of-type(1){stroke:#15506a}
+.cn-bar[fill="#20B486"]{fill:var(--cn-live);filter:drop-shadow(0 0 4px rgba(39,245,138,.4))}
+.cn-btn.primary{box-shadow:0 0 22px rgba(39,245,138,.28),inset 0 1px 0 rgba(255,255,255,.35)}
+.cn-card h2,.cn-card h3{letter-spacing:-.01em}
+.cn-card h2::after,.cn-card h3::after{content:'';display:block;width:26px;height:2px;margin-top:6px;border-radius:2px;background:var(--cn-live);box-shadow:0 0 8px var(--cn-live)}
