@@ -168,7 +168,7 @@ function centralLocal() {
   }
   return centralInst;
 }
-const CENTRAL_PAGES = { '/central': 'index', '/central/': 'index', '/central/login': 'login', '/central/trocar-senha': 'trocar-senha', '/central/acessos': 'acessos', '/central/planejamento': 'planejamento', '/central/conhecimento': 'conhecimento', '/central/configuracao-inicial': 'bootstrap' };
+const CENTRAL_PAGES = { '/central': 'index', '/central/': 'index', '/central/login': 'login', '/central/trocar-senha': 'trocar-senha', '/central/acessos': 'acessos', '/central/planejamento': 'planejamento', '/central/conhecimento': 'conhecimento', '/central/clientes': 'clientes', '/central/financeiro': 'financeiro', '/central/configuracao-inicial': 'bootstrap' };
 async function handleCentral(req, res, url) {
   const p = url.pathname;
   let route;
