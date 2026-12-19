@@ -10,7 +10,8 @@
     "api/central.js": { "includeFiles": "central/**" }
   },
   "crons": [
-    { "path": "/api/keepalive", "schedule": "0 12 * * *" }
+    { "path": "/api/keepalive", "schedule": "0 12 * * *" },
+    { "path": "/api/central/agenda_resumo", "schedule": "0 10 * * *" }
   ],
   "redirects": [
     { "source": "/", "has": [{ "type": "host", "value": "adm.capitalnutri.com.br" }], "destination": "/admin", "permanent": false },
