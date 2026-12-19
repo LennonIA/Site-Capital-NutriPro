@@ -10,7 +10,9 @@
   function showPw(nome, senha) {
     box.hidden = false; box.textContent = '';
     box.appendChild(el('p', null, 'Senha provisória de ' + nome + ' (aparece só agora — anote e entregue com segurança):'));
-    box.appendChild(el('code', 'cn-pw', senha));
+    var code = el('code', 'cn-pw', '••••••••••••'), olho = el('button', 'cn-btn', 'Mostrar senha'); olho.type = 'button'; var vis = false;
+    olho.onclick = function () { vis = !vis; code.textContent = vis ? senha : '••••••••••••'; olho.textContent = vis ? 'Ocultar senha' : 'Mostrar senha'; };
+    box.appendChild(code); box.appendChild(olho);
   }
   function act(body, msg) {
     err.textContent = '';
