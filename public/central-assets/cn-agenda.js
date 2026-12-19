@@ -122,7 +122,6 @@
       DATA = j;
       var fw = document.getElementById('cn-ag-fwrap'), fs = document.getElementById('cn-ag-filtro');
       if (j.gestor && j.pessoas.length > 1) { fw.hidden = false; var atual = fs.value; fs.textContent = ''; var o = el('option', null, 'Toda a equipe'); o.value = ''; fs.appendChild(o); j.pessoas.forEach(function (p) { var q = el('option', null, p.nome); q.value = p.id; fs.appendChild(q); }); fs.value = atual; filtro = fs.value; }
-      var em = document.getElementById('cn-ag-email'); if (em && document.activeElement !== em) em.value = j.emailContato || '';
       render();
     }).catch(function () { document.getElementById('cn-ag-week').textContent = 'Sem conexão.'; });
   }
@@ -131,11 +130,5 @@
   document.getElementById('cn-ag-hoje').onclick = function () { ini = segunda(new Date()); render(); };
   document.getElementById('cn-ag-filtro').onchange = function (e) { filtro = e.target.value; render(); };
   document.getElementById('cn-ag-novo').onclick = function () { if (DATA) form(null); };
-  document.getElementById('cn-ag-email-salvar').onclick = function () {
-    var v = document.getElementById('cn-ag-email').value, m = document.getElementById('cn-ag-email-msg'); m.textContent = '';
-    fetch('/api/central/meu-email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ email: v }) })
-      .then(function (r) { return r.json(); }).then(function (r) { m.textContent = r.ok ? (r.emailContato ? 'Salvo. Você receberá o resumo da agenda por e-mail.' : 'Aviso por e-mail desligado.') : (r.error || 'Não foi possível salvar.'); })
-      .catch(function () { m.textContent = 'Sem conexão.'; });
-  };
   load();
 })();

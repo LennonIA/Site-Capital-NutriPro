@@ -6,7 +6,6 @@ const path = require('path');
 const sb = require('../lib/supabase');
 const { createCentral, supabaseBackend } = require('../lib/central');
 const crypto = require('crypto');
-const { brevoMailer } = require('../lib/central-mail');
 
 const PAGES = { index: 'index.html', login: 'login.html', 'trocar-senha': 'trocar-senha.html', acessos: 'acessos.html', planejamento: 'planejamento.html', conhecimento: 'conhecimento.html', clientes: 'clientes.html', financeiro: 'financeiro.html', agenda: 'agenda.html', bootstrap: 'bootstrap.html' };
 let instance;
@@ -15,7 +14,7 @@ function central() {
     const be = supabaseBackend(sb);
     // chave de assinatura da sessão derivada da chave de serviço (nenhuma variável nova necessária)
     const secret = crypto.createHmac('sha256', sb.serviceKey()).update('central-session-v1').digest();
-    instance = createCentral({ store: be.store, auth: be.auth, secret, ipSalt: process.env.IP_HASH_SALT || '', mailer: brevoMailer(process.env), cronSecret: process.env.CRON_SECRET || '' });
+    instance = createCentral({ store: be.store, auth: be.auth, secret, ipSalt: process.env.IP_HASH_SALT || '' });
   }
   return instance;
 }
