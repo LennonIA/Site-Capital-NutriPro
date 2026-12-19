@@ -20,7 +20,7 @@ test('Central: o CSS é isolado (todo seletor começa em .cn) e usa só tokens p
 });
 
 test('Central: páginas não carregam o CSS/JS do site nem scripts externos', () => {
-  for (const f of ['central/index.html', 'central/login.html', 'central/trocar-senha.html', 'central/acessos.html', 'central/planejamento.html', 'central/conhecimento.html', 'central/clientes.html', 'central/financeiro.html', 'central/agenda.html', 'central/bootstrap.html']) {
+  for (const f of ['central/index.html', 'central/login.html', 'central/trocar-senha.html', 'central/acessos.html', 'central/planejamento.html', 'central/conhecimento.html', 'central/clientes.html', 'central/financeiro.html', 'central/agenda.html', 'central/visitas.html', 'central/bootstrap.html']) {
     const h = read(f);
     assert.ok(!/styles\.css|\/js\/app\.js|\/js\/admin/.test(h), f + ' referencia arquivos do site');
     assert.ok(!/<script[^>]+src="https?:/.test(h), f + ' carrega script externo (CSP bloqueia)');
