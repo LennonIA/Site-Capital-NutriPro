@@ -53,8 +53,29 @@
     view(); li.appendChild(d); return li;
   }
 
+  /* Matriz SWOT: lida do item c2-2 do PDE (seções "## Forças", "## Fraquezas", "## Oportunidades", "## Ameaças"). */
+  function fillSwot(itens) {
+    var it = itens.filter(function (i) { return i.id === 'c2-2'; })[0];
+    if (!it || !it.texto) return;
+    var sec = {}, cur = null;
+    it.texto.split('\n').forEach(function (ln) {
+      if (/^## /.test(ln)) { cur = ln.slice(3).trim().toLowerCase(); sec[cur] = []; }
+      else if (cur && /^- /.test(ln)) sec[cur].push(ln.slice(2));
+    });
+    var map = { f: 'forças', w: 'fraquezas', o: 'oportunidades', t: 'ameaças' }, algum = false;
+    Object.keys(map).forEach(function (k) {
+      var box = document.querySelector('.cn-sw.' + k), l = sec[map[k]];
+      if (!box || !l || !l.length) return;
+      algum = true;
+      var em = box.querySelector('em'); if (em) em.remove();
+      var old = box.querySelector('ul'); if (old) old.remove();
+      var ul = el('ul', 'cn-pde-ul'); l.forEach(function (x) { ul.appendChild(el('li', null, x)); }); box.appendChild(ul);
+    });
+    if (algum) document.getElementById('cn-swot-st').textContent = it.status === 'aprovado' ? 'Aprovada' : 'Em ' + it.status;
+  }
   function load() {
     api('GET').then(function (j) {
+      if (j.ok) fillSwot(j.itens);
       if (!j.ok) { root.textContent = j.error || 'Sem permissão.'; return; }
       root.textContent = '';
       Object.keys(j.caps).forEach(function (cap) {
