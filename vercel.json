@@ -24,6 +24,7 @@
     { "source": "/central/planejamento", "destination": "/api/central?route=page_planejamento" },
     { "source": "/central/conhecimento", "destination": "/api/central?route=page_conhecimento" },
     { "source": "/central/clientes", "destination": "/api/central?route=page_clientes" },
+    { "source": "/central/agenda", "destination": "/api/central?route=page_agenda" },
     { "source": "/central/financeiro", "destination": "/api/central?route=page_financeiro" },
     { "source": "/central/acessos", "destination": "/api/central?route=page_acessos" },
     { "source": "/central/configuracao-inicial", "destination": "/api/central?route=page_bootstrap" },

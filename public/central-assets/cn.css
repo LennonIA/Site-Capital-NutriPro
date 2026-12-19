@@ -272,3 +272,30 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn-btn.primary{box-shadow:0 0 22px rgba(39,245,138,.28),inset 0 1px 0 rgba(255,255,255,.35)}
 .cn-card h2,.cn-card h3{letter-spacing:-.01em}
 .cn-card h2::after,.cn-card h3::after{content:'';display:block;width:26px;height:2px;margin-top:6px;border-radius:2px;background:var(--cn-live);box-shadow:0 0 8px var(--cn-live)}
+
+/* ===== Agenda ===== */
+.cn-ag-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0 6px}
+.cn-ag-nav,.cn-ag-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cn-ag-sem{margin-left:6px;font-size:1.05rem}
+.cn-ag-filtro{display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:700;color:var(--cn-text-2)}
+.cn-ag-filtro select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit}
+.cn-ag-week{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+.cn-ag-day{padding:12px 16px;display:grid;grid-template-columns:150px 1fr;gap:6px 16px;align-items:start}
+.cn-ag-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.cn-ag-day.is-today{border-color:rgba(39,245,138,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 0 1px rgba(39,245,138,.2),0 0 28px rgba(39,245,138,.12)}
+.cn-ag-dh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.cn-ag-add{margin-left:auto;width:28px;height:28px;border-radius:9px;border:1px solid var(--cn-line);background:var(--cn-panel);font-weight:800;line-height:1}
+.cn-ag-add:hover{border-color:var(--cn-live)}
+.cn-ag-vazio{margin:0;color:var(--cn-text-2);font-size:.78rem;opacity:.7}
+.cn-ag-it{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--cn-line);border-left-width:3px;border-radius:11px;background:rgba(6,24,39,.5)}
+.cn-ag-it.late{border-left-color:var(--cn-warn)} .cn-ag-it.st-feito{opacity:.55;border-left-color:var(--cn-live)} .cn-ag-it.st-feito .cn-ag-tit{text-decoration:line-through} .cn-ag-it.st-cancelado{opacity:.4}
+.cn-ag-chk{flex:none;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--cn-line);background:transparent;color:var(--cn-live);font-weight:800;line-height:1;padding:0}
+.cn-ag-it.st-feito .cn-ag-chk{border-color:var(--cn-live);background:var(--cn-live-soft)}
+.cn-ag-body{display:grid;gap:3px;min-width:0;flex:1}
+.cn-ag-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cn-ag-hora{font-size:.74rem;font-weight:800;color:var(--cn-live);font-variant-numeric:tabular-nums}
+.cn-ag-tit{font-size:.88rem;overflow-wrap:anywhere}
+.cn-ag-desc{font-size:.76rem;color:var(--cn-text-2);overflow-wrap:anywhere}
+.cn-ag-horas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cn .cn-field input[type=time],.cn .cn-field input[type=date]{color-scheme:dark}
+@media (max-width:640px){.cn-ag-day{grid-template-columns:1fr}}
