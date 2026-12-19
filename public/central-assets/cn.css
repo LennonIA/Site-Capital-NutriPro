@@ -299,3 +299,9 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn-ag-horas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .cn .cn-field input[type=time],.cn .cn-field input[type=date]{color-scheme:dark}
 @media (max-width:640px){.cn-ag-day{grid-template-columns:1fr}}
+
+/* Agenda: alertas (Google Agenda / .ics) e aviso por e-mail */
+.cn-ag-alert{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.cn .cn-ag-lnk{font:inherit;font-size:.72rem;font-weight:600;color:var(--cn-live);background:transparent;border:1px solid rgba(39,245,138,.35);border-radius:999px;padding:3px 10px;cursor:pointer;text-decoration:none}
+.cn .cn-ag-lnk:hover,.cn .cn-ag-lnk:focus-visible{background:rgba(39,245,138,.12)}
+.cn-ag-dica{margin:12px 0 0}

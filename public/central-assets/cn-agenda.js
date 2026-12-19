@@ -41,6 +41,36 @@
       box.appendChild(col);
     }
   }
+
+  // ---- Alertas: Google Agenda e arquivo .ics (calendário do celular). Horário de Brasília (UTC-3, sem horário de verão).
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function brParaUtc(data, hora) { var d = new Date(data + 'T' + hora + ':00-03:00'); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + 'T' + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + '00Z'; }
+  function fimPadrao(i) { if (i.horaFim) return i.horaFim; var p = i.horaInicio.split(':'); var h = Math.min(23, +p[0] + 1); return pad(h) + ':' + p[1]; }
+  function diaSeguinte(data) { var d = new Date(data + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()); }
+  function detalhes(i) { return [i.descricao, i.cliente ? 'Cliente: ' + i.cliente : '', 'Responsável: ' + i.responsavel].filter(Boolean).join('\n'); }
+  function googleUrl(i) {
+    var datas = i.horaInicio ? brParaUtc(i.data, i.horaInicio) + '/' + brParaUtc(i.data, fimPadrao(i)) : i.data.replace(/-/g, '') + '/' + diaSeguinte(i.data);
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(i.titulo) + '&dates=' + datas + '&details=' + encodeURIComponent(detalhes(i)) + '&ctz=America%2FSao_Paulo';
+  }
+  function icsEsc(t) { return String(t).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,'); }
+  function icsTexto(i) {
+    var quando = i.horaInicio ? 'DTSTART:' + brParaUtc(i.data, i.horaInicio) + '\r\nDTEND:' + brParaUtc(i.data, fimPadrao(i)) : 'DTSTART;VALUE=DATE:' + i.data.replace(/-/g, '') + '\r\nDTEND;VALUE=DATE:' + diaSeguinte(i.data);
+    var alarme = i.horaInicio ? '-PT30M' : 'PT9H';
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Capital Nutri//Central//PT', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', 'UID:agenda-' + i.id + '@capitalnutri.com.br', 'DTSTAMP:' + brParaUtc(iso(new Date()), '00:00'),
+      quando, 'SUMMARY:' + icsEsc(i.titulo), 'DESCRIPTION:' + icsEsc(detalhes(i)), 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(i.titulo), 'TRIGGER:' + alarme, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n') + '\r\n';
+  }
+  function baixarIcs(i) {
+    var url = URL.createObjectURL(new Blob([icsTexto(i)], { type: 'text/calendar;charset=utf-8' }));
+    var a = el('a'); a.href = url; a.download = 'compromisso-' + i.id + '.ics'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  function acoesAlerta(i) {
+    var w = el('div', 'cn-ag-alert');
+    var g = el('a', 'cn-ag-lnk', 'Google Agenda'); g.href = googleUrl(i); g.target = '_blank'; g.rel = 'noopener noreferrer'; g.title = 'Adicionar ao Google Agenda (alerta no celular)';
+    var b = el('button', 'cn-ag-lnk', 'Baixar .ics'); b.type = 'button'; b.title = 'Arquivo para o calendário do iPhone ou outro app'; b.onclick = function (e) { e.stopPropagation(); baixarIcs(i); };
+    g.onclick = function (e) { e.stopPropagation(); };
+    w.appendChild(g); w.appendChild(b); return w;
+  }
   function card(i, hojeIso) {
     var c = el('div', 'cn-ag-it st-' + i.status.replace(' ', '-') + (i.status === 'a fazer' && i.data < hojeIso ? ' late' : ''));
     var chk = el('button', 'cn-ag-chk', i.status === 'feito' ? '✓' : ''); chk.type = 'button'; chk.setAttribute('aria-label', i.status === 'feito' ? 'Marcar como a fazer' : 'Marcar como feito'); chk.disabled = !i.editavel;
@@ -50,6 +80,7 @@
     corpo.appendChild(el('b', 'cn-ag-tit', i.titulo));
     var meta = i.responsavel + (i.cliente ? ' · ' + i.cliente : ''); corpo.appendChild(el('span', 'cn-sub', meta));
     if (i.descricao) corpo.appendChild(el('span', 'cn-ag-desc', i.descricao));
+    if (i.status === 'a fazer') corpo.appendChild(acoesAlerta(i));
     c.appendChild(chk); c.appendChild(corpo);
     if (i.editavel) { corpo.tabIndex = 0; corpo.style.cursor = 'pointer'; corpo.onclick = function () { form(i); }; corpo.onkeydown = function (e) { if (e.key === 'Enter') form(i); }; }
     return c;
