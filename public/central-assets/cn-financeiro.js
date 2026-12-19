@@ -34,9 +34,13 @@
     if (chaves.length) { var tot = el('tr'); [ 'TOTAL ' + anoRef, brl(E), brl(S), brl(E - S) ].forEach(function (t) { var td = el('td'); var b = el('b', null, t); td.appendChild(b); tot.appendChild(td); }); tb.appendChild(tot); }
     // por cliente
     document.getElementById('cn-fi-ano').textContent = anoRef;
-    var por = {}; j.receitas.forEach(function (r) { if (!r.pago || r.competencia.slice(0, 4) !== anoRef) return; var p = por[r.cliente] || (por[r.cliente] = { t: 0, ms: {} }); p.t += r.valor; p.ms[r.competencia] = 1; });
+    var por = {}; j.receitas.forEach(function (r) { if (!r.pago || r.competencia.slice(0, 4) !== anoRef) return; var p = por[r.cliente] || (por[r.cliente] = { t: 0, ms: {}, ult: '', uv: 0 }); p.t += r.valor; p.ms[r.competencia] = (p.ms[r.competencia] || 0) + r.valor; });
+    Object.keys(por).forEach(function (n) { var p = por[n], ks2 = Object.keys(p.ms).sort(); p.ult = ks2[ks2.length - 1]; p.uv = p.ms[p.ult]; });
     var fb = document.getElementById('cn-fc-body'); fb.textContent = '';
-    Object.keys(por).sort(function (a, b) { return por[b].t - por[a].t; }).forEach(function (n) { var p = por[n], nm = Object.keys(p.ms).length, tr = el('tr'); tr.appendChild(el('td', null, n)); tr.appendChild(el('td', null, brl(p.t))); tr.appendChild(el('td', null, String(nm))); tr.appendChild(el('td', null, brl(p.t / nm))); fb.appendChild(tr); });
+    Object.keys(por).sort(function (a, b) { return por[b].t - por[a].t; }).forEach(function (n) {
+      var p = por[n], nm = Object.keys(p.ms).length, tr = el('tr'); tr.appendChild(el('td', null, n)); tr.appendChild(el('td', null, brl(p.t))); tr.appendChild(el('td', null, String(nm))); tr.appendChild(el('td', null, brl(p.t / nm))); tr.appendChild(el('td', null, brl(p.uv)));
+      var a = el('td'); if (j.podeEditar) { var b = el('button', 'cn-btn', 'Ajustar'); b.type = 'button'; b.title = 'Corrigir valores mês a mês ou aplicar reajuste'; b.onclick = function () { ajustar(n, anoRef); }; a.appendChild(b); } tr.appendChild(a); fb.appendChild(tr);
+    });
     document.getElementById('cn-fi-tools').hidden = !j.podeEditar;
     lancamentos();
   }
@@ -62,6 +66,60 @@
     }
     tabela(document.getElementById('cn-lc-rb'), document.getElementById('cn-lc-tr'), j.receitas.filter(function (x) { return x.competencia === mesSel; }), 'receita');
     tabela(document.getElementById('cn-lc-db'), document.getElementById('cn-lc-td'), j.despesas.filter(function (x) { return x.competencia === mesSel; }), 'despesa');
+  }
+
+  /* ---------- Ajustar cliente: corrigir o recebido mês a mês e aplicar reajuste (Direção) ---------- */
+  function ajustar(cliente, ano) {
+    var dlg = document.getElementById('cn-lc-dlg'), f = document.getElementById('cn-lc-form'); f.textContent = '';
+    f.appendChild(el('h3', null, 'Ajustar ' + cliente + ' — ' + ano));
+    f.appendChild(el('p', 'cn-sub', 'Corrija o valor de cada mês. Deixe em branco para excluir o lançamento do mês. Mês com mais de um lançamento só pode ser alterado na aba Lançamentos.'));
+    var linhas = [], cid = null;
+    for (var mm = 1; mm <= 12; mm++) {
+      var comp = ano + '-' + String(mm).padStart(2, '0');
+      var ex = DATA.receitas.filter(function (r) { return r.cliente === cliente && r.competencia === comp; });
+      ex.forEach(function (r) { if (r.clienteId) cid = r.clienteId; });
+      linhas.push({ comp: comp, ex: ex });
+    }
+    var grade = el('div', 'cn-aj-grade');
+    linhas.forEach(function (l) {
+      var multi = l.ex.length > 1, u = l.ex[0];
+      var rot = el('span', 'cn-aj-mes', MES[Number(l.comp.slice(5)) - 1]);
+      var i = el('input'); i.type = 'number'; i.step = '0.01'; i.min = '0'; i.setAttribute('aria-label', 'Valor de ' + nomeMes(l.comp));
+      var soma = l.ex.reduce(function (s, r) { return s + r.valor; }, 0); i.value = l.ex.length ? String(soma) : ''; i.disabled = multi;
+      var c = el('input'); c.type = 'checkbox'; c.checked = u ? u.pago !== false : true; c.disabled = multi; c.setAttribute('aria-label', 'Recebido em ' + nomeMes(l.comp));
+      var cl = el('label', 'cn-aj-ck'); cl.appendChild(c); cl.appendChild(document.createTextNode(multi ? 'vários' : 'recebido'));
+      l.i = i; l.c = c; l.multi = multi; l.v0 = i.value; l.p0 = c.checked;
+      grade.appendChild(rot); grade.appendChild(i); grade.appendChild(cl);
+    });
+    f.appendChild(grade);
+    var rj = el('div', 'cn-aj-rj'); rj.appendChild(el('b', null, 'Reajuste'));
+    var mesRj = el('select'); linhas.forEach(function (l) { var o = el('option', null, MES[Number(l.comp.slice(5)) - 1]); o.value = l.comp; mesRj.appendChild(o); });
+    var novo = el('input'); novo.type = 'number'; novo.step = '0.01'; novo.min = '0'; novo.placeholder = 'Novo valor mensal'; novo.setAttribute('aria-label', 'Novo valor mensal');
+    var ap = el('button', 'cn-btn', 'Aplicar a partir do mês'); ap.type = 'button';
+    ap.onclick = function () { if (novo.value === '') return; linhas.forEach(function (l) { if (l.comp >= mesRj.value && l.ex.length && !l.multi) l.i.value = novo.value; }); };
+    var lbl = el('span', 'cn-sub', 'Altera só os meses que já têm lançamento, daquele mês em diante. Revise e clique em Salvar.');
+    [mesRj, novo, ap, lbl].forEach(function (n) { rj.appendChild(n); }); f.appendChild(rj);
+    var erro = el('p', 'cn-sub', ''); erro.setAttribute('role', 'alert'); f.appendChild(erro);
+    var bar = el('div', 'cn-ubtns'), ok = el('button', 'cn-btn primary', 'Salvar'); ok.type = 'button'; var no = el('button', 'cn-btn', 'Cancelar'); no.type = 'button'; no.onclick = function () { dlg.close(); };
+    ok.onclick = function () {
+      var ops = [];
+      linhas.forEach(function (l) {
+        if (l.multi || (l.i.value === l.v0 && l.c.checked === l.p0)) return;
+        var u = l.ex[0];
+        if (l.i.value === '') { if (u) ops.push({ acao: 'excluir', tipo: 'receita', id: u.id }); return; }
+        if (!(Number(l.i.value) >= 0)) { ops.push(null); return; }
+        var b = { tipo: 'receita', competencia: l.comp, valor: l.i.value, cliente: cliente, clienteId: (u && u.clienteId) || cid || undefined, pago: l.c.checked, descricao: u ? u.descricao : '' };
+        if (u) { b.acao = 'editar'; b.id = u.id; } else b.acao = 'lancar';
+        ops.push(b);
+      });
+      if (ops.indexOf(null) > -1) { erro.textContent = 'Há um valor inválido.'; return; }
+      if (!ops.length) { dlg.close(); return; }
+      ok.disabled = true; erro.textContent = '';
+      var seq = Promise.resolve(); ops.forEach(function (b) { seq = seq.then(function () { return api('POST', b).then(function (r) { if (!r.ok) throw new Error(r.error || 'Falha ao salvar.'); }); }); });
+      seq.then(function () { dlg.close(); msg.textContent = 'Valores de ' + cliente + ' atualizados (' + ops.length + ' mês(es)).'; load(); })
+        .catch(function (e) { ok.disabled = false; erro.textContent = e.message + ' Alguns meses podem já ter sido salvos; confira em Lançamentos.'; load(); });
+    };
+    bar.appendChild(ok); bar.appendChild(no); f.appendChild(bar); if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
   }
   function campo(label, tipo, valor) { var w = el('label', 'cn-field'); w.appendChild(el('span', null, label)); var i = el('input'); i.type = tipo; if (tipo === 'number') i.step = '0.01'; i.value = valor == null ? '' : valor; w.appendChild(i); w._i = i; return w; }
   function form(tipo, x) {

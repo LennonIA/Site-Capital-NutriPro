@@ -305,3 +305,9 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn .cn-ag-lnk{font:inherit;font-size:.72rem;font-weight:600;color:var(--cn-live);background:transparent;border:1px solid rgba(39,245,138,.35);border-radius:999px;padding:3px 10px;cursor:pointer;text-decoration:none}
 .cn .cn-ag-lnk:hover,.cn .cn-ag-lnk:focus-visible{background:rgba(39,245,138,.12)}
 .cn-ag-dica{margin:12px 0 0}
+
+/* Financeiro: ajustar cliente */
+.cn-aj-grade{display:grid;grid-template-columns:110px 1fr auto;gap:8px 10px;align-items:center;margin:10px 0}
+.cn-aj-mes{font-weight:600}
+.cn-aj-ck{display:flex;gap:6px;align-items:center;font-size:.8rem;color:var(--cn-text-2)}
+.cn-aj-rj{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--cn-line);padding-top:10px}
