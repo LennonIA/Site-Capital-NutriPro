@@ -79,3 +79,9 @@ test('Agenda: nutricionista só vincula cliente da própria carteira; página e 
   assert.ok(fs.existsSync(path.join(root, 'central', 'agenda.html')));
   assert.ok(/page_agenda/.test(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')));
 });
+
+test('Menu: o link Planejamento estratégico só some para quem não é da Direção', () => {
+  const js = fs.readFileSync(path.join(root, 'public', 'central-assets', 'cn-session.js'), 'utf8');
+  assert.match(js, /if \(p\.papel !== 'direcao'\) \{ var pl = document\.querySelector\('a\[href="\/central\/planejamento"\]'\)/);
+  assert.ok(!/else \{ var pl/.test(js));
+});
