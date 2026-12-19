@@ -136,7 +136,7 @@ test('vercel.json: destinos dos rewrites não usam ":" fora de variáveis (a Ver
 test('PDE: só a Direção lê e grava; importação e edição persistem; item desconhecido é recusado', async () => {
   const s = setup(); const dir = await comDirecao(s);
   const g = await s.call('pde', 'GET', null, dir);
-  assert.equal(g.json.itens.length, 7); assert.equal(g.json.itens[0].status, 'sem texto');
+  assert.equal(g.json.itens.length, 19); assert.equal(g.json.itens[0].status, 'sem texto');
   const im = await s.call('pde', 'POST', { acao: 'importar', itens: [{ id: 'c1-1', texto: '## Visão\n\nTexto', status: 'aprovado' }, { id: 'c1-2', texto: 'x', status: 'invalido' }] }, dir);
   assert.equal(im.json.salvos, 2);
   const g2 = (await s.call('pde', 'GET', null, dir)).json.itens;
