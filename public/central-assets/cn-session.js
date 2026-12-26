@@ -23,8 +23,8 @@
         });
       } finally { busy = false; }
     }
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cn-iconbtn';
-    function aplicar() { document.body.classList.toggle('cn-priv', ON); btn.innerHTML = ON ? OLHO_X : OLHO; btn.title = ON ? 'Valores ocultos — clique para mostrar' : 'Ocultar valores (apresentação)'; btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-pressed', ON ? 'true' : 'false'); }
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'cn-iconbtn cn-privbtn';
+    function aplicar() { document.body.classList.toggle('cn-priv', ON); btn.innerHTML = (ON ? OLHO_X : OLHO) + '<span>' + (ON ? 'Mostrar' : 'Ocultar valores') + '</span>'; btn.title = ON ? 'Valores ocultos — clique para mostrar' : 'Ocultar valores (apresentação)'; btn.setAttribute('aria-label', btn.title); btn.setAttribute('aria-pressed', ON ? 'true' : 'false'); }
     btn.addEventListener('click', function () { ON = !ON; try { localStorage.setItem(KEY, ON ? '1' : '0'); } catch (e) {} if (ON) marcar(document.body); aplicar(); });
     var u = document.querySelector('.cn-user'); if (u) u.insertBefore(btn, u.firstChild);
     aplicar(); marcar(document.body);
