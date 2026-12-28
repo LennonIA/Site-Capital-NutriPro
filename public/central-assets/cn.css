@@ -323,3 +323,32 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn .cn-privbtn{width:auto;padding:0 12px;gap:7px;display:inline-flex;align-items:center;font:600 12px/1 inherit;color:inherit}
 .cn .cn-privbtn svg{width:18px;height:18px}
 @media(max-width:760px){.cn .cn-privbtn span{display:none}.cn .cn-privbtn{padding:0}}
+
+/* Gestão comercial */
+.cn .cn-dlg-wide{width:min(900px,95vw)}
+.cn .cn-fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.cn .cn-fgrid .cn-wide{grid-column:1/-1}
+.cn .cn-field select,.cn .cn-field textarea{width:100%}
+.cn .cn-fich-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cn .cn-fich-topo h3{margin:0}
+.cn .cn-fich-topo select{width:auto;min-width:180px;background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit}
+.cn .cn-co-filtros{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;align-items:end}
+.cn .cn-co-filtros input,.cn .cn-co-filtros select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit;min-width:150px}
+.cn .cn-co-filtros .cn-field{margin:0}
+.cn .cn-co-linha{padding:8px 0;border-bottom:1px solid rgba(37,73,94,.6);font-size:.86rem;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cn .cn-co-linha .cn-sub{flex-basis:100%}
+.cn .cn-feito{text-decoration:line-through;color:var(--cn-text-2)}
+.cn .cn-lnk{background:none;border:0;color:var(--cn-cyan);font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+.cn .cn-co-lista{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.cn .cn-fun{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+.cn .cn-col{flex:0 0 230px;background:rgba(10,36,56,.55);border:1px solid var(--cn-line);border-radius:14px;padding:10px;display:grid;gap:8px}
+.cn .cn-colh{display:flex;justify-content:space-between;align-items:center;font-size:.84rem}
+.cn .cn-lcard{background:var(--cn-panel);border:1px solid var(--cn-line);border-radius:12px;padding:10px;display:grid;gap:6px}
+.cn .cn-lcard-t{background:none;border:0;color:var(--cn-text);font:inherit;font-weight:800;text-align:left;padding:0;cursor:pointer}
+.cn .cn-lcard select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:9px;padding:6px 8px;color:var(--cn-text);font:inherit;font-size:.78rem;width:100%}
+@media(max-width:700px){.cn .cn-fgrid{grid-template-columns:1fr}.cn .cn-col{flex-basis:80vw}}
+.cn .cn-main{min-width:0}
+.cn #p-funil{min-width:0;max-width:100%}
+.cn .cn-dlg-wide textarea{width:100%;display:block;margin:8px 0;background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit}
+.cn .cn-dlg-wide>form>.cn-btn,.cn .cn-dlg-wide .cn-co-filtros+.cn-btn{margin:6px 0 10px}
+.cn .cn-dlg-wide input[type=checkbox]{width:auto}

@@ -40,6 +40,7 @@
     $('cn-uav').textContent = p.nome.charAt(0).toUpperCase();
     if (p.papel === 'direcao') $('cn-acessos').hidden = false;
     if (p.papel !== 'direcao' && p.papel !== 'financeiro') { var fi = document.querySelector('a[href="/central/financeiro"]'); if (fi) fi.hidden = true; }
+    if (['direcao', 'coordenacao', 'comercial'].indexOf(p.papel) < 0) { var cm = document.getElementById('cn-nav-com'); if (cm) cm.hidden = true; }
     if (p.papel !== 'direcao') { var pl = document.querySelector('a[href="/central/planejamento"]'); if (pl) pl.hidden = true; }
   }).catch(function () {});
   document.getElementById('cn-logout').addEventListener('click', function () {
