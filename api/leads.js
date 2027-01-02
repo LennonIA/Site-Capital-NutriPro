@@ -3,6 +3,7 @@
 
 const core = require('../lib/core');
 const db = require('../lib/supabase');
+const { leadDoSiteParaCentral } = require('../lib/comercial');
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -28,6 +29,8 @@ module.exports = async (req, res) => {
     }
     const record = core.buildRecord(lead);
     await db.insertLead(record, ipHash);
+    // Entra sozinho no funil da Central. Se falhar (ex.: SQL da fase 2 ainda não rodado), o visitante não percebe: só vai para o log.
+    try { await leadDoSiteParaCentral(db, record); } catch (e) { console.error('[leads] funil da Central:', e.message); }
     // A notificação não pode impedir o registro: falhas só vão para o log.
     const n = await core.notifyTeam(process.env.NOTIFY_WEBHOOK_URL, record);
     console.log(`[lead] ${record.id} salvo; notificação: ${n}`);

@@ -333,6 +333,7 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 .cn .cn-fich-topo h3{margin:0}
 .cn .cn-fich-topo select{width:auto;min-width:180px;background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit}
 .cn .cn-co-filtros{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0;align-items:end}
+.cn .cn-co-filtros[hidden]{display:none}
 .cn .cn-co-filtros input,.cn .cn-co-filtros select{background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:10px 12px;color:var(--cn-text);font:inherit;min-width:150px}
 .cn .cn-co-filtros .cn-field{margin:0}
 .cn .cn-co-linha{padding:8px 0;border-bottom:1px solid rgba(37,73,94,.6);font-size:.86rem;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -349,6 +350,7 @@ button.cn-card:hover{transform:translateY(-2px);border-color:rgba(66,217,208,.65
 @media(max-width:700px){.cn .cn-fgrid{grid-template-columns:1fr}.cn .cn-col{flex-basis:80vw}}
 .cn .cn-main{min-width:0}
 .cn #p-funil{min-width:0;max-width:100%}
+.cn #p-geral,.cn #p-leads,.cn #p-prosp,.cn #p-tarefas,.cn #p-sdr,.cn #cn-pr-corpo{min-width:0;max-width:100%}
 .cn .cn-dlg-wide textarea{width:100%;display:block;margin:8px 0;background:var(--cn-bg);border:1px solid var(--cn-line);border-radius:11px;padding:12px 14px;color:var(--cn-text);font:inherit}
 .cn .cn-dlg-wide>form>.cn-btn,.cn .cn-dlg-wide .cn-co-filtros+.cn-btn{margin:6px 0 10px}
 .cn .cn-dlg-wide input[type=checkbox]{width:auto}
